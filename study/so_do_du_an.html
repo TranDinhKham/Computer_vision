@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sơ đồ dự án T01 – Đếm phương tiện</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2433; --muted: #5d6779; --line: #d5dae3;
+    --blue: #2563eb; --blue-bg: #e8f0fe;
+    --green: #15803d; --green-bg: #e6f4ea;
+    --orange: #c2410c; --orange-bg: #fdeee4;
+    --purple: #7c3aed; --purple-bg: #f1eafe;
+    --gray-bg: #eef0f4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  header { padding: 28px 32px 8px; max-width: 1200px; margin: auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  header p { margin: 0; color: var(--muted); }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(246,247,249,.95); border-bottom: 1px solid var(--line); }
+  nav div { max-width: 1200px; margin: auto; padding: 8px 32px; display: flex; gap: 6px; flex-wrap: wrap; }
+  nav a { text-decoration: none; color: var(--muted); padding: 4px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover { background: var(--gray-bg); color: var(--ink); }
+  main { max-width: 1200px; margin: auto; padding: 8px 32px 60px; }
+  section { margin-top: 36px; }
+  h2 { font-size: 20px; margin: 0 0 6px; }
+  h2 small { font-weight: 400; color: var(--muted); font-size: 14px; margin-left: 8px; }
+  .lead { color: var(--muted); margin: 0 0 16px; max-width: 820px; }
+  code { font-family: Consolas, monospace; font-size: 13px; background: var(--gray-bg); padding: 1px 5px; border-radius: 4px; }
+
+  /* ---- Flow row ---- */
+  .flow { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding: 4px 2px 10px; }
+  .node {
+    flex: 1 1 0; min-width: 150px; background: var(--card); border: 1.5px solid var(--line);
+    border-radius: 10px; padding: 12px 12px 10px; cursor: pointer; transition: .15s; position: relative;
+  }
+  .node:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+  .node.active { outline: 3px solid var(--blue); outline-offset: 1px; }
+  .node .tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .node .name { font-weight: 600; font-size: 15px; margin: 2px 0 4px; }
+  .node .file { font-family: Consolas, monospace; font-size: 12px; color: var(--muted); }
+  .node.in   { border-color: #b9c3d3; background: var(--gray-bg); }
+  .node.core { border-color: #9dbbf5; background: var(--blue-bg); } .node.core .tag { color: var(--blue); }
+  .node.out  { border-color: #9fd3b0; background: var(--green-bg); } .node.out .tag { color: var(--green); }
+  .node.tool { border-color: #f2bc9a; background: var(--orange-bg); } .node.tool .tag { color: var(--orange); }
+  .node.eval { border-color: #c8b2f5; background: var(--purple-bg); } .node.eval .tag { color: var(--purple); }
+  .arrow { flex: 0 0 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); }
+  .arrow svg { width: 52px; height: 14px; }
+  .arrow span { font-family: Consolas, monospace; font-size: 11px; text-align: center; line-height: 1.2; margin-top: 2px; }
+
+  .detail {
+    margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 20px; min-height: 90px;
+  }
+  .detail h3 { margin: 0 0 6px; font-size: 16px; }
+  .detail ul { margin: 6px 0 0; padding-left: 20px; }
+  .detail .hint { color: var(--muted); font-style: italic; }
+
+  /* ---- Big lifecycle ---- */
+  .lanes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .lane { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .lane h4 { margin: 0 0 2px; font-size: 15px; }
+  .lane .step { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .lane ol { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+  .lane ol li { margin-bottom: 6px; }
+  .lane.l1 { border-top: 4px solid var(--orange); } .lane.l1 .step { color: var(--orange); }
+  .lane.l2 { border-top: 4px solid var(--blue); }   .lane.l2 .step { color: var(--blue); }
+  .lane.l3 { border-top: 4px solid var(--purple); } .lane.l3 .step { color: var(--purple); }
+  .lane.l4 { border-top: 4px solid var(--green); }  .lane.l4 .step { color: var(--green); }
+
+  /* ---- tables ---- */
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--gray-bg); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+
+  /* ---- counting diagram ---- */
+  .two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel svg { width: 100%; height: auto; display: block; }
+  .panel ol { padding-left: 20px; margin: 0; }
+  .panel ol li { margin-bottom: 8px; }
+
+  /* ---- deps ---- */
+  .deps svg { width: 100%; height: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  .deps text { font-family: Consolas, monospace; font-size: 13px; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 1px solid #0002; }
+
+  @media (max-width: 900px) {
+    .lanes { grid-template-columns: 1fr 1fr; }
+    .two { grid-template-columns: 1fr; }
+    header, main, nav div { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>T01 – Phát hiện, phân loại và đếm phương tiện từ video</h1>
+  <p>Sơ đồ để nắm dự án: luồng xử lý chính, các khối code, dữ liệu truyền giữa chúng, và quy trình từ quay video đến báo cáo. Giải thích chi tiết và lệnh chạy từng phase: <a href="giai_thich_phase.html">giai_thich_phase.html</a>.</p>
+</header>
+
+<nav><div>
+  <a href="#tongquan">1. Quy trình tổng</a>
+  <a href="#luong">2. Luồng xử lý chính</a>
+  <a href="#dulieu">3. Kiểu dữ liệu</a>
+  <a href="#dem">4. Thuật toán đếm</a>
+  <a href="#phuthuoc">5. Phụ thuộc module</a>
+  <a href="#danhgia">6. Đánh giá &amp; thử nghiệm</a>
+  <a href="#thumuc">7. Thư mục</a>
+  <a href="#labs">8. Labs / phase</a>
+</div></nav>
+
+<main>
+
+<!-- =============== 1 =============== -->
+<section id="tongquan">
+  <h2>1. Quy trình tổng của dự án <small>4 giai đoạn, trái → phải</small></h2>
+  <p class="lead">Code chính (<code>main.py</code> + <code>src/</code>) chỉ là giai đoạn 2. Phần còn lại là chuẩn bị dữ liệu, đánh giá và thử nghiệm để có số liệu cho báo cáo.</p>
+  <div class="lanes">
+    <div class="lane l1">
+      <div class="step">Giai đoạn 1</div>
+      <h4>Chuẩn bị dữ liệu</h4>
+      <ol>
+        <li>Quay / tải video, đưa về FPS cố định bằng <code>ffmpeg</code> → <code>data/video_XX.mp4</code></li>
+        <li>Chép <code>config/video_01.yaml</code>, sửa dòng <code>video</code></li>
+        <li><code>tools/pick_line.py</code>: click chọn vạch A–B, lưu vào config</li>
+      </ol>
+    </div>
+    <div class="lane l2">
+      <div class="step">Giai đoạn 2</div>
+      <h4>Chạy hệ thống</h4>
+      <ol>
+        <li><code>python main.py --config config/video_01.yaml</code></li>
+        <li>Đọc config → YOLO + ByteTrack → đếm qua vạch → vẽ → ghi</li>
+        <li>Kết quả ở <code>outputs/video_01/</code>: video, 2 CSV, biểu đồ, run_info</li>
+      </ol>
+    </div>
+    <div class="lane l3">
+      <div class="step">Giai đoạn 3</div>
+      <h4>Ground truth &amp; đánh giá</h4>
+      <ol>
+        <li><code>tools/label_counts.py</code>: 2 người đếm tay, so, chốt bản <code>final</code></li>
+        <li><code>tools/extract_frames.py</code> + CVAT: gán box ~50 frame/video</li>
+        <li><code>eval_counting.py</code>, <code>eval_detection.py</code>: tính chỉ số</li>
+      </ol>
+    </div>
+    <div class="lane l4">
+      <div class="step">Giai đoạn 4</div>
+      <h4>Thử nghiệm &amp; báo cáo</h4>
+      <ol>
+        <li><code>run_ablation.py</code>: Baseline / A / B / C trên video_01, chọn bản tốt nhất</li>
+        <li>So Baseline vs bản chọn trên video_02, video_03</li>
+        <li><code>export_errors.py</code>: ảnh lỗi để phân tích ≥ 5 lỗi</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- =============== 2 =============== -->
+<section id="luong">
+  <h2>2. Luồng xử lý chính <small>bấm vào từng khối để xem chi tiết</small></h2>
+  <p class="lead">Đây là những gì xảy ra khi chạy <code>main.py</code>. Vòng lặp chính nằm trong <code>src/pipeline.py → run()</code>: mỗi frame đi qua 5 khâu <b>read → track → count → draw → write</b>; hết video thì xuất CSV, biểu đồ và run_info.</p>
+
+  <div class="legend">
+    <span><i style="background:var(--gray-bg)"></i>Đầu vào</span>
+    <span><i style="background:var(--blue-bg)"></i>Xử lý mỗi frame</span>
+    <span><i style="background:var(--green-bg)"></i>Đầu ra</span>
+  </div>
+
+  <div class="flow" id="flowMain">
+    <div class="node in" data-k="config"><div class="tag">Bước 0</div><div class="name">Đọc config</div><div class="file">src/config.py</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>dict</span></div>
+    <div class="node in" data-k="video"><div class="tag">Khâu read</div><div class="name">Đọc frame</div><div class="file">src/video.py</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>frame<br>(ảnh BGR)</span></div>
+    <div class="node core" data-k="tracker"><div class="tag">Khâu track</div><div class="name">YOLO + ByteTrack</div><div class="file">src/detector_tracker.py</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>list[Track]</span></div>
+    <div class="node core" data-k="counter"><div class="tag">Khâu count</div><div class="name">Đếm qua vạch + bỏ phiếu</div><div class="file">src/counter.py</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>list[Count<br>Event]</span></div>
+    <div class="node core" data-k="vis"><div class="tag">Khâu draw / write</div><div class="name">Vẽ &amp; ghi video</div><div class="file">src/visualizer.py</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>hết video</span></div>
+    <div class="node out" data-k="export"><div class="tag">Sau vòng lặp</div><div class="name">Xuất kết quả</div><div class="file">src/exporter.py</div></div>
+  </div>
+
+  <div class="detail" id="detail"><p class="hint">Bấm vào một khối ở trên để xem nó làm gì, nhận gì, trả gì.</p></div>
+
+  <div class="two" style="margin-top:18px">
+    <div class="panel">
+      <h3 style="margin-top:0">Vòng lặp trong <code>pipeline.run()</code></h3>
+<pre style="margin:0;font:13px/1.5 Consolas,monospace;white-space:pre-wrap">reader   = VideoReader(config["video"])
+counter  = LineCounter(config["line"], size, fps, config["voting"])
+visual   = Visualizer(counter.a, counter.b, ...)
+writer   = open_writer("annotated.mp4", fps, size)
+
+<b>mỗi frame (index = 0, 1, 2, ...):</b>
+    frame      = reader.read()                 # read
+    tracks     = tracker.update(frame)         # track
+    new_events = counter.update(index, tracks) # count
+    visual.draw(frame, tracks, counter.events, new_events)  # draw
+    writer.write(frame)                        # write
+    → đo thời gian từng khâu để tính FPS
+
+<b>hết video:</b>
+    rows = summarize(events, duration, 30s)
+    write_events → events.csv
+    write_summary → summary.csv
+    plot_flow → flow.png
+    write_run_info → run_info.json</pre>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">Điểm thiết kế cần nhớ khi vấn đáp</h3>
+      <ul style="padding-left:18px;margin:0">
+        <li><b>Tracker truyền từ ngoài vào</b> <code>run(config, tracker, ...)</code>: khi test thay bằng tracker giả, không cần YOLO (xem <code>labs/p7_pipeline.py</code>, <code>tests/test_pipeline.py</code>).</li>
+        <li><b>YOLO nạp sau khi kiểm tra config</b> trong <code>main.py</code>, để lỗi config báo ngay.</li>
+        <li><b>Vạch lưu theo tỷ lệ 0–1</b>, đổi sang pixel trong <code>LineCounter.__init__</code>: đổi độ phân giải không phải chọn lại vạch.</li>
+        <li><b>FPS</b> = số frame / tổng thời gian 5 khâu, bỏ 10 frame đầu (mô hình khởi động).</li>
+        <li><b>Ctrl+C giữa chừng</b> vẫn ghi CSV cho phần đã xử lý; video hỏng thì cảnh báo <code>damaged</code>.</li>
+        <li><b>Không tự train</b>: dùng YOLO11 pretrained COCO, chỉ giữ 4 lớp: car(2), motorcycle(3), bus(5), truck(7).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- =============== 3 =============== -->
+<section id="dulieu">
+  <h2>3. Kiểu dữ liệu truyền giữa các khối <small>src/schema.py</small></h2>
+  <p class="lead">Quy ước: box = <code>(x1, y1, x2, y2)</code> pixel, gốc góc trên trái, trục y hướng xuống. Frame đếm từ 0, <code>time_s = frame / fps</code>.</p>
+  <table>
+    <tr><th>Kiểu</th><th>Trường</th><th>Ai tạo ra</th><th>Ai dùng</th><th>Ý nghĩa</th></tr>
+    <tr><td><code>Detection</code></td><td>box, conf, cls</td><td><code>detect()</code> trong detector_tracker</td><td>eval_detection, labs</td><td>Một xe trong một frame, <b>chưa có ID</b></td></tr>
+    <tr><td><code>Track</code></td><td>track_id, box, conf, cls</td><td><code>DetectorTracker.update()</code></td><td>LineCounter, Visualizer</td><td>Một xe trong một frame, <b>đã có ID</b> giữ nguyên qua các frame</td></tr>
+    <tr><td><code>CountEvent</code></td><td>event_id, track_id, frame, time_s, cls, direction, confidence</td><td><code>LineCounter.update()</code></td><td>Visualizer, exporter, đánh giá</td><td>Một lượt xe qua vạch = <b>một dòng events.csv</b></td></tr>
+  </table>
+</section>
+
+<!-- =============== 4 =============== -->
+<section id="dem">
+  <h2>4. Thuật toán đếm qua vạch <small>src/counter.py + src/geometry.py</small></h2>
+  <div class="two">
+    <div class="panel">
+      <svg viewBox="0 0 520 320">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker>
+          <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker>
+        </defs>
+        <rect x="0" y="0" width="520" height="320" fill="#f3f4f6"/>
+        <!-- buffer zone -->
+        <rect x="40" y="168" width="440" height="24" fill="#fde68a" opacity=".6"/>
+        <text x="486" y="184" font-size="11" fill="#92400e" text-anchor="end" dx="-4">vùng đệm (buffer)</text>
+        <!-- line -->
+        <line x1="40" y1="180" x2="480" y2="180" stroke="#dc2626" stroke-width="3"/>
+        <circle cx="40" cy="180" r="5" fill="#dc2626"/><text x="30" y="172" font-size="13" fill="#dc2626">A</text>
+        <circle cx="480" cy="180" r="5" fill="#dc2626"/><text x="486" y="172" font-size="13" fill="#dc2626">B</text>
+        <!-- in arrow -->
+        <line x1="90" y1="150" x2="90" y2="215" stroke="#15803d" stroke-width="2" marker-end="url(#ag)"/>
+        <text x="98" y="222" font-size="12" fill="#15803d">chiều "in"</text>
+        <!-- car before -->
+        <rect x="250" y="60" width="70" height="55" rx="5" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3"/>
+        <circle cx="285" cy="115" r="5" fill="#2563eb"/>
+        <text x="326" y="80" font-size="12" fill="#2563eb">frame t (bên −1)</text>
+        <!-- car after -->
+        <rect x="262" y="210" width="70" height="55" rx="5" fill="none" stroke="#2563eb" stroke-width="2"/>
+        <circle cx="297" cy="265" r="5" fill="#2563eb"/>
+        <text x="338" y="240" font-size="12" fill="#2563eb">frame t+k (bên +1)</text>
+        <!-- segment -->
+        <line x1="285" y1="115" x2="295" y2="258" stroke="#2563eb" stroke-width="2" marker-end="url(#ah)"/>
+        <text x="150" y="300" font-size="12" fill="#374151">● = điểm giữa cạnh đáy box (bottom_center)</text>
+      </svg>
+    </div>
+    <div class="panel">
+      <ol>
+        <li><b>Lấy điểm</b> giữa cạnh đáy box (gần chỗ bánh xe chạm đường hơn tâm box).</li>
+        <li><b>Tính khoảng cách có dấu</b> tới đường AB (<code>signed_distance</code>). Nếu nằm trong vùng đệm → bỏ qua frame này, giữ trạng thái cũ (chống rung box).</li>
+        <li><b>Lần đầu thấy ID</b> ngoài vùng đệm → chỉ ghi nhớ bên (−1/+1) và vị trí.</li>
+        <li><b>Tính 1 lượt</b> khi: ID chưa được đếm <i>và</i> đổi bên <i>và</i> đoạn nối vị trí cũ → mới cắt đoạn AB (<code>segments_intersect</code>). Điều kiện cuối loại xe đi vòng qua ngoài đầu vạch.</li>
+        <li><b>Chiều</b> lấy từ bên mới so với <code>positive_direction</code> trong config.</li>
+        <li><b>Mỗi ID đếm tối đa 1 lần</b> (<code>counted = True</code>).</li>
+        <li><b>Chốt loại xe</b> (<code>ClassVoter</code>, nếu <code>voting: true</code>): cộng conf theo loại qua mọi frame của ID, lấy loại có tổng lớn nhất; bằng điểm thì lấy loại thấy gần nhất. Giúp giảm nhầm ô tô ↔ xe tải.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- =============== 5 =============== -->
+<section id="phuthuoc" class="deps">
+  <h2>5. Phụ thuộc giữa các module <small>mũi tên = "import / gọi"</small></h2>
+  <p class="lead">Các khối dưới cùng (<code>schema</code>, <code>geometry</code>) không phụ thuộc ai, nên test riêng được. <code>tools/</code> và <code>evaluation/</code> dùng lại <code>src/</code>.</p>
+  <svg viewBox="0 0 1100 470">
+    <defs>
+      <marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b93a3"/></marker>
+    </defs>
+    <g stroke="#8b93a3" stroke-width="1.5" fill="none" marker-end="url(#d)">
+      <!-- main -->
+      <path d="M550 52 L320 128"/> <path d="M550 52 L550 128"/> <path d="M600 52 L830 128"/>
+      <!-- pipeline -->
+      <path d="M520 166 L170 248"/> <path d="M540 166 L400 248"/> <path d="M570 166 L640 248"/> <path d="M590 166 L890 248"/>
+      <!-- counter / visualizer -->
+      <path d="M400 286 L470 378"/> <path d="M400 286 L700 378"/>
+      <path d="M640 286 L700 378"/> <path d="M640 286 L480 378"/>
+      <!-- detector -->
+      <path d="M830 166 L500 378"/>
+      <!-- exporter -->
+      <path d="M890 286 L520 378"/>
+    </g>
+    <!-- nodes -->
+    <g>
+      <rect x="480" y="16" width="190" height="36" rx="8" fill="#eef0f4" stroke="#b9c3d3"/><text x="575" y="39" text-anchor="middle">main.py</text>
+      <rect x="230" y="128" width="180" height="38" rx="8" fill="#eef0f4" stroke="#b9c3d3"/><text x="320" y="152" text-anchor="middle">config.py</text>
+      <rect x="460" y="128" width="180" height="38" rx="8" fill="#e8f0fe" stroke="#9dbbf5"/><text x="550" y="152" text-anchor="middle">pipeline.py</text>
+      <rect x="730" y="128" width="200" height="38" rx="8" fill="#e8f0fe" stroke="#9dbbf5"/><text x="830" y="152" text-anchor="middle">detector_tracker.py</text>
+      <rect x="90" y="248" width="160" height="38" rx="8" fill="#eef0f4" stroke="#b9c3d3"/><text x="170" y="272" text-anchor="middle">video.py</text>
+      <rect x="320" y="248" width="160" height="38" rx="8" fill="#e8f0fe" stroke="#9dbbf5"/><text x="400" y="272" text-anchor="middle">counter.py</text>
+      <rect x="560" y="248" width="160" height="38" rx="8" fill="#e8f0fe" stroke="#9dbbf5"/><text x="640" y="272" text-anchor="middle">visualizer.py</text>
+      <rect x="810" y="248" width="160" height="38" rx="8" fill="#e6f4ea" stroke="#9fd3b0"/><text x="890" y="272" text-anchor="middle">exporter.py</text>
+      <rect x="400" y="378" width="160" height="38" rx="8" fill="#fff" stroke="#5d6779" stroke-dasharray="4 3"/><text x="480" y="402" text-anchor="middle">schema.py</text>
+      <rect x="630" y="378" width="160" height="38" rx="8" fill="#fff" stroke="#5d6779" stroke-dasharray="4 3"/><text x="710" y="402" text-anchor="middle">geometry.py</text>
+    </g>
+    <text x="20" y="455" font-size="12" fill="#5d6779" style="font-family:Segoe UI">schema, geometry: lớp nền, không import module nào khác của dự án. ultralytics chỉ được import trong detector_tracker.py.</text>
+  </svg>
+</section>
+
+<!-- =============== 6 =============== -->
+<section id="danhgia">
+  <h2>6. Đánh giá và thử nghiệm</h2>
+  <p class="lead">Kết quả của máy (<code>events.csv</code>) được so với ground truth đếm tay. Ghép 1–1 lượt máy với lượt tay cùng chiều, lệch ≤ 1 giây.</p>
+
+  <div class="flow">
+    <div class="node tool"><div class="tag">tools</div><div class="name">Đếm tay 2 người</div><div class="file">label_counts.py --name an / binh</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>--compare</span></div>
+    <div class="node tool"><div class="tag">data/gt</div><div class="name">Ground truth chốt</div><div class="file">video_02_final.csv</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>so với</span></div>
+    <div class="node out"><div class="tag">outputs</div><div class="name">Kết quả máy</div><div class="file">events.csv</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span></span></div>
+    <div class="node eval"><div class="tag">evaluation</div><div class="name">Chỉ số đếm</div><div class="file">eval_counting.py</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>lượt lệch</span></div>
+    <div class="node eval"><div class="tag">evaluation</div><div class="name">Ảnh lỗi</div><div class="file">export_errors.py</div></div>
+  </div>
+
+  <div class="flow" style="margin-top:6px">
+    <div class="node tool"><div class="tag">tools</div><div class="name">Lấy frame cách đều</div><div class="file">extract_frames.py</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>CVAT</span></div>
+    <div class="node tool"><div class="tag">data/gt/detection</div><div class="name">Box gán tay</div><div class="file">images/ + labels/ (YOLO)</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>IoU ≥ 0.5</span></div>
+    <div class="node eval"><div class="tag">evaluation</div><div class="name">Chỉ số phát hiện</div><div class="file">eval_detection.py</div></div>
+    <div class="arrow"><svg viewBox="0 0 52 14"><path d="M0 7h44M38 1l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span></span></div>
+    <div class="node eval"><div class="tag">evaluation</div><div class="name">So 4 phiên bản</div><div class="file">run_ablation.py</div></div>
+  </div>
+
+  <div class="two" style="margin-top:16px">
+    <table>
+      <tr><th>Chỉ số</th><th>Cách tính</th></tr>
+      <tr><td>Sai số đếm</td><td>|máy − tay| / tay, tổng và theo loại</td></tr>
+      <tr><td>Precision / Recall lượt đếm</td><td>Ghép 1–1, cùng chiều, lệch ≤ 1 s. Cần vì đếm thừa và đếm sót có thể bù nhau</td></tr>
+      <tr><td>Độ đúng loại xe</td><td>Trên các lượt đã ghép</td></tr>
+      <tr><td>Precision / Recall phát hiện</td><td>Box, IoU ≥ 0.5, đúng loại</td></tr>
+      <tr><td>FPS</td><td>Từ <code>run_info.json</code></td></tr>
+    </table>
+    <table>
+      <tr><th>Phiên bản</th><th>Mô hình</th><th>imgsz</th><th>Bỏ phiếu</th></tr>
+      <tr><td>Baseline</td><td>yolo11n</td><td>640</td><td>Tắt</td></tr>
+      <tr><td>A</td><td>yolo11s</td><td>640</td><td>Tắt</td></tr>
+      <tr><td>B</td><td>yolo11s</td><td>960</td><td>Tắt</td></tr>
+      <tr><td>C</td><td>yolo11s</td><td>960</td><td>Bật</td></tr>
+      <tr><td colspan="4" style="color:var(--muted);font-size:13px">File <code>config/experiments/*.yaml</code> chỉ ghi phần khác, được trộn đè lên config video bằng <code>merge_config()</code>. Chạy 4 bản trên video_01 → chọn bản tốt → so trước–sau trên video_02, video_03.</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- =============== 7 =============== -->
+<section id="thumuc">
+  <h2>7. Thư mục và vai trò</h2>
+  <table>
+    <tr><th style="width:190px">Đường dẫn</th><th>Vai trò</th><th>File chính</th></tr>
+    <tr><td><code>main.py</code></td><td>Lệnh chạy: đọc tham số dòng lệnh, nạp config, tạo DetectorTracker, gọi <code>pipeline.run</code>, in tóm tắt</td><td>–</td></tr>
+    <tr><td><code>src/</code></td><td>Sản phẩm chính</td><td>config, video, detector_tracker, counter, visualizer, exporter, pipeline, schema, geometry</td></tr>
+    <tr><td><code>config/</code></td><td>Tham số mô hình, tracker, vạch đếm cho từng video</td><td>video_01.yaml, clip_thu.yaml, experiments/{baseline,a,b,c}.yaml</td></tr>
+    <tr><td><code>tools/</code></td><td>Công cụ thao tác tay</td><td>pick_line, label_counts, extract_frames, make_phase_folders</td></tr>
+    <tr><td><code>evaluation/</code></td><td>Tính chỉ số, so phiên bản, xuất ảnh lỗi</td><td>eval_counting, eval_detection, run_ablation, export_errors</td></tr>
+    <tr><td><code>tests/</code></td><td>pytest cho từng phần (chạy <code>python -m pytest tests</code>)</td><td>test_counter, test_geometry, test_pipeline, test_eval, …</td></tr>
+    <tr><td><code>labs/</code></td><td>Bài học mô phỏng theo phase, không thuộc sản phẩm</td><td>p0 → p8, sim_scene, mini_tracker</td></tr>
+    <tr><td><code>spec/</code>, <code>SPEC.md</code></td><td>Đặc tả và hướng dẫn từng phase</td><td>phase_0_video.md … phase_9_experiments.md</td></tr>
+    <tr><td><code>notebooks/</code></td><td>Chạy trên Colab GPU để lấy FPS và chạy cả video</td><td>run_colab.ipynb</td></tr>
+    <tr><td><code>data/</code>, <code>outputs/</code></td><td>Video + ground truth (đầu vào); kết quả mỗi lần chạy (đầu ra)</td><td>data/gt/, outputs/&lt;tên video&gt;/</td></tr>
+  </table>
+</section>
+
+<!-- =============== 8 =============== -->
+<section id="labs">
+  <h2>8. Labs theo phase <small>thứ tự nên học để hiểu từng khối</small></h2>
+  <p class="lead">Mỗi lab ứng với một khối của sản phẩm. Chạy bằng <code>python -m labs.pX_...</code>; phần lớn dùng cảnh mô phỏng nên không cần video thật.</p>
+  <table>
+    <tr><th>Phase</th><th>Lab</th><th>Học gì</th><th>Khối tương ứng trong src/</th></tr>
+    <tr><td>0</td><td><code>p0_video</code></td><td>Đọc video, FPS, số frame, thời gian</td><td>video.py</td></tr>
+    <tr><td>1</td><td><code>p1_iou_nms</code></td><td>IoU, NMS</td><td>geometry.iou</td></tr>
+    <tr><td>2</td><td><code>p2_detect</code></td><td>YOLO, ngưỡng conf, imgsz</td><td>detector_tracker.detect</td></tr>
+    <tr><td>3</td><td><code>p3_tracking</code></td><td>Tracking tự viết: IoU → Hungarian → dự đoán → buffer → 2 tầng</td><td>(labs/mini_tracker.py)</td></tr>
+    <tr><td>4</td><td><code>p4_bytetrack</code></td><td>ByteTrack thật, persist, track_buffer</td><td>DetectorTracker</td></tr>
+    <tr><td>5</td><td><code>p5_counting</code></td><td>Bên của vạch, vùng đệm, lỗi đổi ID</td><td>counter.LineCounter</td></tr>
+    <tr><td>6</td><td><code>p6_voting</code></td><td>Bỏ phiếu loại xe</td><td>counter.ClassVoter</td></tr>
+    <tr><td>7</td><td><code>p7_pipeline</code></td><td>Ghép cả luồng với tracker giả</td><td>pipeline.run</td></tr>
+    <tr><td>8</td><td><code>p8_metrics</code></td><td>Chỉ số đếm trên dữ liệu biết trước lỗi</td><td>evaluation/eval_counting</td></tr>
+    <tr><td>9</td><td>–</td><td>Thử nghiệm Baseline / A / B / C</td><td>evaluation/run_ablation</td></tr>
+  </table>
+</section>
+
+</main>
+
+<script>
+const D = {
+  config: {
+    t: "Bước 0 – Đọc và kiểm tra config (src/config.py)",
+    b: `<p><code>load_config(path, changes_path=None)</code> đọc YAML, trộn file thử nghiệm (nếu có) bằng <code>merge_config</code>, rồi <code>validate_config</code> kiểm từng khóa. Sai thì ném <code>ConfigError</code> ghi rõ khóa nào sai.</p>
+        <ul><li><b>Nhận:</b> đường dẫn <code>config/video_XX.yaml</code></li>
+        <li><b>Trả:</b> dict gồm <code>video</code>, <code>model</code> (weights, imgsz, conf, iou, agnostic_nms), <code>tracker</code> (type, các ngưỡng, track_buffer), <code>line</code> (a, b, buffer, positive_direction), <code>voting</code>, <code>summary_interval_s</code></li>
+        <li>Sau đó <code>main.py</code> mới nạp YOLO (<code>DetectorTracker(config)</code>) và gọi <code>pipeline.run</code>.</li></ul>`
+  },
+  video: {
+    t: "Khâu read – Đọc frame (src/video.py)",
+    b: `<p><code>VideoReader</code> bọc <code>cv2.VideoCapture</code>, lấy fps, kích thước, số frame khai báo. Mỗi lần <code>read()</code> trả một frame BGR, hết thì trả <code>None</code>. Nếu đọc được ít frame hơn khai báo → cảnh báo video hỏng (<code>warn_if_short</code>).</p>
+        <ul><li><b>Nhận:</b> đường dẫn video</li><li><b>Trả:</b> ảnh numpy (H×W×3), cùng <code>fps</code> và <code>size</code> dùng cho các khối sau</li>
+        <li><code>open_writer()</code> cũng nằm ở đây, dùng để ghi <code>annotated.mp4</code>.</li></ul>`
+  },
+  tracker: {
+    t: "Khâu track – Phát hiện + gán ID (src/detector_tracker.py)",
+    b: `<p><code>DetectorTracker.update(frame)</code> gọi <code>model.track(...)</code> của Ultralytics: YOLO11 phát hiện box, ByteTrack (hoặc BoT-SORT) nối box giữa các frame để giữ nguyên ID.</p>
+        <ul><li><b>Nhận:</b> 1 frame</li><li><b>Trả:</b> <code>list[Track]</code> (track_id, box, conf, cls)</li>
+        <li>Chỉ giữ 4 lớp COCO: car, motorcycle, bus, truck. <code>agnostic_nms</code> để một xe không ra 2 box khác loại.</li>
+        <li><code>persist=True</code>: thiếu thì tracker quên hết sau mỗi frame.</li>
+        <li>Tham số tracker trong config được ghi ra file YAML tạm cho Ultralytics đọc (<code>write_tracker_file</code>).</li>
+        <li>ByteTrack: box conf cao ghép trước, box conf thấp (≥ track_low_thresh) ghép vòng 2 → cứu xe bị che. Vì vậy <code>model.conf</code> phải ≤ <code>track_low_thresh</code>.</li></ul>`
+  },
+  counter: {
+    t: "Khâu count – Đếm qua vạch và chốt loại xe (src/counter.py)",
+    b: `<p><code>LineCounter.update(frame_idx, tracks)</code>: với mỗi Track, cộng phiếu loại xe rồi kiểm tra có vừa cắt vạch không (xem mục 4).</p>
+        <ul><li><b>Nhận:</b> chỉ số frame + <code>list[Track]</code></li><li><b>Trả:</b> <code>list[CountEvent]</code> mới của frame này; toàn bộ lưu ở <code>counter.events</code></li>
+        <li>Lưu trạng thái mỗi ID trong <code>_states</code>: bên (−1/+1), vị trí, đã đếm chưa.</li>
+        <li><code>ClassVoter</code>: tổng conf theo loại qua mọi frame của ID → loại cuối cùng ghi vào event.</li>
+        <li>Dùng <code>geometry.bottom_center</code>, <code>signed_distance</code>, <code>segments_intersect</code>.</li></ul>`
+  },
+  vis: {
+    t: "Khâu draw / write – Vẽ lên frame và ghi video (src/visualizer.py)",
+    b: `<p><code>Visualizer.draw(frame, tracks, events, new_events)</code> vẽ trực tiếp lên frame, sau đó <code>writer.write(frame)</code> ghi vào <code>annotated.mp4</code>.</p>
+        <ul><li>Box + nhãn "loại #ID" màu theo loại xe</li><li>Vạch đỏ, mũi tên chiều <code>in</code>; vạch nháy xanh 0.4 s khi có lượt mới</li>
+        <li>Bảng số đếm theo loại × chiều ở góc hình</li></ul>`
+  },
+  export: {
+    t: "Sau vòng lặp – Xuất kết quả (src/exporter.py + pipeline.py)",
+    b: `<p>Khi hết video (hoặc Ctrl+C), <code>pipeline.run</code> gọi:</p>
+        <ul><li><code>write_events</code> → <b>events.csv</b>: event_id, track_id, frame, time_s, class, direction, confidence</li>
+        <li><code>summarize</code> + <code>write_summary</code> → <b>summary.csv</b>: start_s, end_s, class, direction, count (mỗi khoảng 30 s, có cả dòng 0)</li>
+        <li><code>plot_flow</code> → <b>flow.png</b>: biểu đồ lưu lượng theo thời gian, 2 chiều</li>
+        <li><code>write_run_info</code> → <b>run_info.json</b>: thông tin video, số đếm, FPS và ms/frame từng khâu, phần cứng, phiên bản thư viện, config</li></ul>
+        <p>Tất cả nằm trong <code>outputs/&lt;tên video&gt;/</code> cùng <code>annotated.mp4</code>.</p>`
+  }
+};
+const detail = document.getElementById("detail");
+document.querySelectorAll("#flowMain .node").forEach(n => {
+  n.addEventListener("click", () => {
+    document.querySelectorAll("#flowMain .node").forEach(x => x.classList.remove("active"));
+    n.classList.add("active");
+    const d = D[n.dataset.k];
+    detail.innerHTML = `<h3>${d.t}</h3>${d.b}`;
+  });
+});
+document.querySelector('#flowMain .node[data-k="tracker"]').click();
+</script>
+</body>
+</html>

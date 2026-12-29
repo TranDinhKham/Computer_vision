@@ -1,0 +1,12 @@
+# File nay chi viet khong dau: pip cu tren Windows khong doc duoc tieng Viet co dau.
+# Co dinh phien ban de may ca nhan va Colab cho ket qua giong nhau. Da chay voi Python 3.11.
+numpy==2.4.6
+opencv-python==5.1.0.95
+PyYAML==6.0.5
+matplotlib==3.11.2
+scipy==1.17.1
+ultralytics==8.4.263
+lap==0.5.14
+pytest==9.2.0
+# torch duoc ultralytics keo theo, co y khong co dinh o day: Colab da co san ban chay GPU.
+# Phien ban torch cua moi lan chay duoc ghi trong run_info.json.

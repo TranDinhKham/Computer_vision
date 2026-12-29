@@ -1,0 +1,5 @@
+# C: thêm bỏ phiếu loại xe vào B. File này chỉ ghi phần khác với config của video.
+model:
+  weights: yolo11s.pt
+  imgsz: 960
+voting: true

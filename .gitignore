@@ -1,0 +1,20 @@
+# Môi trường Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Video để trên Google Drive, không đưa lên Git
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Kết quả chạy và trọng số mô hình
+outputs/
+*.pt
+
+# Clip và kết quả tải về
+*.webm
+
+# Bản sao theo từng phase, tạo lại bằng tools/make_phase_folders.py
+phases/

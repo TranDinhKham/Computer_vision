@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giải thích từng phase – T01 Đếm phương tiện</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2433; --muted: #5d6779; --line: #d5dae3;
+    --blue: #2563eb; --blue-bg: #e8f0fe;
+    --green: #15803d; --green-bg: #e6f4ea;
+    --orange: #c2410c; --orange-bg: #fdeee4;
+    --purple: #7c3aed; --purple-bg: #f1eafe;
+    --gray-bg: #eef0f4; --term: #1e2430; --term-ink: #e6e9ef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  header { padding: 28px 32px 8px; max-width: 1240px; margin: auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  header p { margin: 0; color: var(--muted); }
+  header a { color: var(--blue); }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(246,247,249,.96); border-bottom: 1px solid var(--line); }
+  nav div { max-width: 1240px; margin: auto; padding: 8px 32px; display: flex; gap: 4px; flex-wrap: wrap; }
+  nav a { text-decoration: none; color: var(--muted); padding: 4px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover { background: var(--gray-bg); color: var(--ink); }
+  nav a.done::after { content: " ✓"; color: var(--green); font-weight: 700; }
+  main { max-width: 1240px; margin: auto; padding: 8px 32px 80px; }
+  section { margin-top: 40px; scroll-margin-top: 56px; }
+  h2 { font-size: 21px; margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  h2 .num { background: var(--ink); color: #fff; border-radius: 6px; padding: 0 8px; font-size: 15px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 14px; }
+  .badge { font-size: 12px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--muted); }
+  .badge.noyolo { background: var(--green-bg); border-color: #9fd3b0; color: var(--green); }
+  .badge.yolo { background: var(--orange-bg); border-color: #f2bc9a; color: var(--orange); }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  h3:first-child { margin-top: 0; }
+  code { font-family: Consolas, monospace; font-size: 13px; background: var(--gray-bg); padding: 1px 5px; border-radius: 4px; }
+  .problem { background: var(--blue-bg); border-left: 4px solid var(--blue); padding: 10px 14px; border-radius: 0 8px 8px 0; margin-bottom: 14px; }
+  .key { background: var(--orange-bg); border-left: 4px solid var(--orange); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; }
+  .run { position: sticky; top: 60px; max-height: calc(100vh - 76px); overflow-y: auto; }
+  .run h3 { color: var(--green); }
+  ul, ol { margin: 6px 0; padding-left: 22px; }
+  li { margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  th, td { text-align: left; padding: 6px 10px; border: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--gray-bg); font-weight: 600; }
+  pre.formula { background: var(--gray-bg); padding: 10px 14px; border-radius: 8px; font-family: Consolas, monospace; font-size: 13px; overflow-x: auto; margin: 8px 0; }
+
+  .cmd { position: relative; background: var(--term); color: var(--term-ink); border-radius: 8px; padding: 10px 70px 10px 14px; margin: 6px 0 4px;
+         font-family: Consolas, monospace; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+  .cmd .c { color: #8b95a7; }
+  .cmd button { position: absolute; top: 7px; right: 7px; font: 12px "Segoe UI", sans-serif; background: #384152; color: #fff; border: 0; border-radius: 5px; padding: 3px 9px; cursor: pointer; }
+  .cmd button:hover { background: var(--blue); }
+  .cmd button.ok { background: var(--green); }
+  .expect { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+  .expect b { color: var(--ink); }
+  figure { margin: 12px 0 0; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 8px; display: block; background: #fff; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  details { margin-top: 12px; background: var(--gray-bg); border-radius: 8px; padding: 8px 14px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details ol { margin-top: 8px; }
+  .qa li { margin-bottom: 8px; }
+  .qa .a { display: block; color: var(--green); }
+  .donebox { margin-top: 14px; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+  .donebox input { width: 17px; height: 17px; }
+
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; margin: 8px 0; }
+  .flow span { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; }
+  .flow i { color: var(--muted); font-style: normal; }
+
+
+  /* ---- phần giải thích chi tiết ---- */
+  .explain h3 { margin-top: 24px; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 16px; }
+  .explain .problem + h3 { border-top: none; padding-top: 0; margin-top: 16px; }
+  .explain p { margin: 8px 0; }
+  pre.code { background: #f7f8fa; border: 1px solid var(--line); border-left: 3px solid var(--blue); padding: 10px 14px; border-radius: 6px;
+             font: 13px/1.5 Consolas, monospace; overflow-x: auto; white-space: pre; margin: 8px 0; }
+  pre .c { color: #6b7a90; }
+  .note { background: var(--green-bg); border-left: 4px solid var(--green); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+  .remember { background: var(--purple-bg); border: 1px solid #c8b2f5; padding: 10px 16px; border-radius: 8px; margin: 22px 0 6px; }
+  .remember > b { color: var(--purple); }
+  .key ul, .note ul, .remember ul { margin-bottom: 0; }
+  figure.diagram svg { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+  figure.diagram svg text { font-family: "Segoe UI", system-ui, sans-serif; }
+  table.num td, table.num th { text-align: center; }
+  table.num tr > :first-child { text-align: left; }
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; border: 1px solid #0003; vertical-align: -1px; margin-right: 4px; }
+
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: 1fr; }
+    .run { position: static; max-height: none; }
+    header, main, nav div { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Giải thích từng phase – T01 Đếm phương tiện</h1>
+  <p>Mỗi phase có hai cột. Bên trái giải thích <b>vấn đề, lý thuyết, ví dụ tính tay, code thật của dự án và kết quả lab</b>. Bên phải là <b>lệnh chạy để thấy tận mắt</b> (cột này tự cuộn riêng).
+     Xem toàn cảnh dự án ở <a href="so_do_du_an.html">sơ đồ dự án</a>. Chi tiết đầy đủ nằm trong <code>spec/phase_*.md</code>.</p>
+</header>
+
+<nav><div>
+  <a href="#chuanbi">Chuẩn bị</a>
+  <a href="#p0" data-p="0">0. Video</a>
+  <a href="#p1" data-p="1">1. IoU/NMS</a>
+  <a href="#p2" data-p="2">2. YOLO</a>
+  <a href="#p3" data-p="3">3. Tracking</a>
+  <a href="#p4" data-p="4">4. ByteTrack</a>
+  <a href="#p5" data-p="5">5. Đếm vạch</a>
+  <a href="#p6" data-p="6">6. Bỏ phiếu</a>
+  <a href="#p7" data-p="7">7. Pipeline</a>
+  <a href="#p8" data-p="8">8. Đánh giá</a>
+  <a href="#p9" data-p="9">9. Thử nghiệm</a>
+</div></nav>
+
+<main>
+
+<!-- ============ CHUẨN BỊ ============ -->
+<section id="chuanbi">
+  <h2>Trước khi chạy bất kỳ lệnh nào</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Luồng xử lý của cả dự án</h3>
+      <div class="flow">
+        <span>Video (0)</span><i>→</i><span>YOLO tìm xe (1, 2)</span><i>→</i><span>Gán ID (3, 4)</span><i>→</i>
+        <span>Đếm qua vạch (5)</span><i>→</i><span>Chốt loại xe (6)</span><i>→</i><span>Vẽ + ghi CSV (7)</span>
+      </div>
+      <p>Phase 8 và 9 không nằm trong luồng. Chúng đo xem luồng này đúng đến đâu và cải tiến nào có tác dụng.</p>
+      <h3>Cách học mỗi phase</h3>
+      <ol>
+        <li>Đọc phần <b>Vấn đề</b> và tự tính lại ví dụ bằng tay.</li>
+        <li><b>Đoán kết quả trước</b>, rồi mới chạy lệnh.</li>
+        <li>Chạy các lệnh <b>Thử phá</b> để thấy lỗi xuất hiện.</li>
+        <li>Chạy test, tất cả phải <code>passed</code>.</li>
+        <li>Trả lời <b>Tự kiểm tra</b> khi chưa mở đáp án.</li>
+      </ol>
+      <p>Phase có nhãn <span class="badge noyolo">Không cần YOLO</span> chạy bằng cảnh mô phỏng: nhanh, không cần GPU, và vì biết trước đáp án nên biết chắc code đúng hay sai.</p>
+    </div>
+    <div class="card run">
+      <h3>▶ Mở terminal ở thư mục gốc dự án</h3>
+      <p class="expect">Trong VS Code: <b>Terminal → New Terminal</b>. Mọi lệnh bên dưới đều chạy tại <code>d:\Thi_giac_may_tinh\do_an_mon_hoc</code>, <b>không</b> chạy trong thư mục <code>study</code>.</p>
+      <div class="cmd">.\.venv\Scripts\Activate.ps1</div>
+      <p class="expect">Thấy <b>(.venv)</b> ở đầu dòng là được. Nếu PowerShell chặn, chạy lệnh dưới rồi thử lại:</p>
+      <div class="cmd">Set-ExecutionPolicy -Scope Process Bypass</div>
+      <p class="expect">Kết quả của các lab nằm trong <code>outputs\labs\</code>. Ảnh minh họa trên trang này lấy từ <code>phases\phase_*\ket_qua\</code>, là kết quả đã chạy sẵn.</p>
+      <h3>Chạy toàn bộ test một lần</h3>
+      <div class="cmd">python -m pytest tests -q</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 0 ============ -->
+<section id="p0">
+  <h2><span class="num">0</span> Video và cảnh mô phỏng</h2>
+  <div class="badges"><span class="badge noyolo">Không cần YOLO</span><span class="badge">Cả hai người</span><span class="badge">Hạ tầng, chưa có thuật toán</span></div>
+  <div class="grid">
+    <div class="card explain">
+      <div class="problem"><b>Vấn đề:</b> máy tính không "xem" video như người. Trước khi làm thuật toán, cần biết: video đến tay chương trình ở dạng gì, vị trí và thời gian được đo thế nào, và lấy đâu ra dữ liệu <b>biết trước đáp án</b> để thử các phase sau.</div>
+
+      <h3>1. Video dưới con mắt của máy</h3>
+      <p>File MP4 lưu ảnh ở dạng nén. Khi đọc, OpenCV giải nén lần lượt từng ảnh. Mỗi ảnh như vậy gọi là một <b>frame</b>. Dự án bọc việc đọc trong lớp <code>VideoReader</code> (<code>src/video.py</code>):</p>
+      <pre class="code">with VideoReader("data/clip_thu.mp4") as reader:
+    print(reader.fps, reader.size)   <span class="c"># ví dụ: 30.0 (1280, 720)</span>
+    for frame in reader:            <span class="c"># mỗi vòng lặp nhận một frame</span>
+        ...</pre>
+      <p>Mỗi frame là một <b>mảng numpy 3 chiều</b>. Với video 1280×720:</p>
+      <table>
+        <tr><th>Thuộc tính</th><th>Giá trị</th><th>Nghĩa</th></tr>
+        <tr><td><code>frame.shape</code></td><td><code>(720, 1280, 3)</code></td><td>cao × rộng × 3 kênh màu</td></tr>
+        <tr><td><code>frame.dtype</code></td><td><code>uint8</code></td><td>mỗi số từ 0 đến 255</td></tr>
+        <tr><td>Số lượng số</td><td>2 764 800</td><td>720 × 1280 × 3 số cho <b>một</b> frame</td></tr>
+        <tr><td><code>frame[y, x]</code></td><td><code>[B, G, R]</code></td><td>màu của pixel ở cột x, hàng y</td></tr>
+      </table>
+      <div class="key"><b>Hàng trước, cột sau.</b> <code>frame[100, 200]</code> là pixel có <b>x = 200, y = 100</b>, không phải ngược lại. Nhưng khi ghi video, OpenCV lại nhận kích thước theo thứ tự <b>(rộng, cao)</b>. Truyền nhầm thứ tự thì OpenCV ghi ra file hỏng mà không báo lỗi. Vì vậy <code>VideoReader</code> có sẵn thuộc tính <code>size = (rộng, cao)</code> để dùng thẳng.</div>
+
+      <h3>2. Màu BGR</h3>
+      <p>Mỗi pixel có 3 số đo độ sáng của 3 màu. Thông thường người ta viết theo thứ tự <b>R</b>ed, <b>G</b>reen, <b>B</b>lue. OpenCV thì vì lý do lịch sử lại xếp ngược: <b>B, G, R</b>.</p>
+      <table>
+        <tr><th>Giá trị trong OpenCV</th><th>Màu thật</th><th>Dùng ở đâu trong dự án</th></tr>
+        <tr><td><code>(0, 0, 255)</code></td><td><span class="sw" style="background:#f00"></span> đỏ</td><td>Màu vạch đếm (<code>LINE_COLOR</code>)</td></tr>
+        <tr><td><code>(0, 255, 0)</code></td><td><span class="sw" style="background:#0f0"></span> xanh lá</td><td>Vạch nháy lên khi có xe qua (<code>FLASH_COLOR</code>)</td></tr>
+        <tr><td><code>(255, 0, 0)</code></td><td><span class="sw" style="background:#00f"></span> xanh dương</td><td>Không phải đỏ như khi viết theo RGB</td></tr>
+      </table>
+      <ul>
+        <li>Muốn hiện ảnh bằng matplotlib (hàm này hiểu theo RGB) thì phải đổi trước: <code>cv2.cvtColor(img, cv2.COLOR_BGR2RGB)</code>. Quên đổi thì xe đỏ hiện thành xe xanh dương.</li>
+        <li>YOLO của Ultralytics hiểu mảng numpy là BGR, nên frame đọc từ OpenCV được đưa thẳng vào mô hình, không cần đổi.</li>
+      </ul>
+
+      <h3>3. Hệ tọa độ pixel: trục y hướng xuống</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 520 250" role="img" aria-label="Hệ tọa độ ảnh">
+          <defs><marker id="ar0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2433"/></marker></defs>
+          <rect x="40" y="30" width="400" height="200" fill="#f3f4f7" stroke="#9aa3b2"/>
+          <line x1="40" y1="30" x2="470" y2="30" stroke="#1d2433" stroke-width="1.5" marker-end="url(#ar0)"/>
+          <line x1="40" y1="30" x2="40" y2="245" stroke="#1d2433" stroke-width="1.5" marker-end="url(#ar0)"/>
+          <text x="478" y="34" font-size="13">x</text>
+          <text x="26" y="246" font-size="13">y</text>
+          <text x="8" y="22" font-size="12" fill="#5d6779">(0, 0)</text>
+          <text x="300" y="22" font-size="12" fill="#5d6779">x tăng sang phải →</text>
+          <text x="48" y="222" font-size="12" fill="#5d6779">y tăng xuống dưới ↓</text>
+          <rect x="190" y="80" width="120" height="90" fill="#e8f0fe" stroke="#2563eb" stroke-width="2"/>
+          <circle cx="190" cy="80" r="4" fill="#2563eb"/>
+          <text x="120" y="74" font-size="12" fill="#2563eb">(x1, y1)</text>
+          <circle cx="310" cy="170" r="4" fill="#2563eb"/>
+          <text x="316" y="186" font-size="12" fill="#2563eb">(x2, y2)</text>
+          <circle cx="250" cy="170" r="5" fill="#c2410c"/>
+          <text x="196" y="196" font-size="12" fill="#c2410c">P = ((x1+x2)/2, y2)</text>
+          <text x="222" y="130" font-size="13" fill="#2563eb">box</text>
+        </svg>
+        <figcaption>Gốc tọa độ ở góc trên trái. Box viết là (x1, y1, x2, y2). Điểm cam là điểm dùng để đếm ở phase 5.</figcaption>
+      </figure>
+      <ul>
+        <li>Box luôn có <code>x1 &lt; x2</code> và <code>y1 &lt; y2</code>. Rộng = <code>x2 − x1</code>, cao = <code>y2 − y1</code>.</li>
+        <li>"Xe đi xuống trong hình" nghĩa là <b>y tăng dần</b>. Xe ở gần camera thường nằm thấp hơn trong ảnh, tức là y lớn hơn.</li>
+        <li>Công thức tích có hướng ở phase 5 vì thế cho dấu <b>ngược</b> với sách toán: với vạch nằm ngang, phía <b>dưới</b> vạch có dấu dương.</li>
+      </ul>
+      <p><b>Tọa độ theo tỷ lệ 0–1.</b> Trong config, vạch đếm không ghi bằng pixel mà ghi theo tỷ lệ của chiều rộng và chiều cao. Nhờ vậy cùng một config dùng được cho mọi độ phân giải:</p>
+      <table>
+        <tr><th>Trong config</th><th>Video 1280×720</th><th>Video 1920×1080</th></tr>
+        <tr><td><code>a: [0.1, 0.6]</code></td><td>(128, 432)</td><td>(192, 648)</td></tr>
+        <tr><td><code>buffer: 0.01</code> (theo chiều cao)</td><td>7.2 px</td><td>10.8 px</td></tr>
+      </table>
+
+      <h3>4. FPS và thời gian</h3>
+      <p><b>FPS</b> (frames per second) là số frame trong một giây. Frame được đánh số từ 0, và thời điểm của mỗi frame là:</p>
+      <pre class="formula">time_s = frame / fps          thời lượng = số frame / fps</pre>
+      <table>
+        <tr><th>Frame (video 30 FPS, 300 frame)</th><th>time_s</th></tr>
+        <tr><td>0 (frame đầu)</td><td>0.000 s</td></tr>
+        <tr><td>30</td><td>1.000 s</td></tr>
+        <tr><td>342</td><td>11.400 s</td></tr>
+        <tr><td>299 (frame cuối)</td><td>9.967 s. Thời lượng là 300 / 30 = 10 s, nhưng frame cuối bắt đầu ở 9.967 s</td></tr>
+      </table>
+      <p>Thời gian quan trọng vì hai việc ở các phase sau đều dựa vào nó:</p>
+      <ul>
+        <li><b>Phase 7</b> chia các lượt xe vào từng khoảng 30 giây để vẽ biểu đồ lưu lượng.</li>
+        <li><b>Phase 8</b> ghép lượt máy đếm với lượt người đếm tay nếu hai lượt lệch nhau không quá 1 giây.</li>
+      </ul>
+      <div class="key"><b>FPS phải cố định.</b> Điện thoại thường quay với FPS thay đổi (VFR): lúc 29.6, lúc 30.2 frame mỗi giây, nhưng file chỉ ghi một con số trung bình. Khi đó <code>frame / fps</code> lệch dần so với giờ thật, và lượt máy đếm sẽ không ghép được với lượt đếm tay. Cách sửa là chuyển video trước khi dùng:
+        <pre class="formula">ffmpeg -i goc.mp4 -vf fps=30 -an -c:v libx264 -crf 18 video_01.mp4</pre>
+        <code>-vf fps=30</code>: thêm hoặc bớt frame để có đúng 30 frame cách đều mỗi giây. <code>-an</code>: bỏ âm thanh. <code>-c:v libx264 -crf 18</code>: nén lại dạng H.264, chất lượng cao (số crf càng nhỏ càng nét).</div>
+      <p>Thêm một chi tiết: số frame ghi trong file (<code>CAP_PROP_FRAME_COUNT</code>) đôi khi không chính xác. <code>VideoReader</code> vì thế đếm số frame thực sự đọc được, và in cảnh báo nếu đọc được ít hơn số ghi trong file (dấu hiệu video bị hỏng giữa chừng).</p>
+
+      <h3>5. Ba kiểu dữ liệu dùng chung – <code>src/schema.py</code></h3>
+      <p>Các phần của hệ thống chỉ trao đổi với nhau qua ba kiểu dữ liệu:</p>
+      <pre class="code">Detection(box, conf, cls)                 <span class="c"># 1 xe trong 1 frame, CHƯA biết là xe nào</span>
+Track(track_id, box, conf, cls)           <span class="c"># 1 xe trong 1 frame, ĐÃ có ID</span>
+CountEvent(event_id, track_id, frame,     <span class="c"># 1 lượt qua vạch = 1 dòng events.csv</span>
+           time_s, cls, direction, confidence)</pre>
+      <div class="flow"><span>YOLO</span><i>→ Detection →</i><span>Tracker</span><i>→ Track →</i><span>LineCounter</span><i>→ CountEvent →</i><span>CSV, biểu đồ</span></div>
+      <ul>
+        <li><code>cls</code> chỉ nhận một trong 4 giá trị: <code>motorcycle</code>, <code>car</code>, <code>bus</code>, <code>truck</code>.</li>
+        <li><code>@dataclass(frozen=True)</code>: tạo xong thì không sửa được. Nhờ vậy phần sau không thể vô tình làm hỏng dữ liệu của phần trước.</li>
+        <li>Lợi ích lớn nhất: bộ đếm ở phase 5 chỉ cần nhận <code>Track</code>, không cần biết <code>Track</code> đến từ YOLO hay từ cảnh mô phỏng. Vì thế thuật toán đếm được kiểm thử mà không cần YOLO.</li>
+      </ul>
+
+      <h3>6. Config và kiểm tra lỗi – <code>src/config.py</code></h3>
+      <p><code>load_config(path)</code> đọc file YAML rồi kiểm tra đủ <b>19 khóa</b> bắt buộc, mỗi khóa có một luật riêng. Sau đó kiểm tra thêm quan hệ giữa các khóa: hai đầu vạch không trùng nhau, <code>conf ≤ track_low_thresh</code>, <code>track_low_thresh ≤ track_high_thresh</code>. Sai thì báo một câu chỉ rõ khóa nào sai:</p>
+      <table>
+        <tr><th>Sửa config thành</th><th>Thông báo nhận được</th></tr>
+        <tr><td>Xóa khối <code>line</code></td><td><code>Lỗi trong config/video_01.yaml: Thiếu khóa 'line'.</code></td></tr>
+        <tr><td><code>imgsz: 650</code></td><td><code>Khóa 'model.imgsz' phải là số nguyên dương chia hết cho 32, đang là 650.</code></td></tr>
+        <tr><td><code>conf: 0.3</code></td><td><code>Khóa 'model.conf' (0.3) không được lớn hơn 'tracker.track_low_thresh' (0.1), …</code></td></tr>
+      </table>
+      <p>Vì sao <code>imgsz</code> phải chia hết cho 32? YOLO tự làm tròn lên bội số của 32, nên 650 thật ra chạy ở 672. Nếu không chặn, báo cáo sẽ ghi "chạy ở 650" trong khi thực tế là 672. Nguyên tắc chung: <b>báo lỗi càng sớm càng tốt</b>, trước khi nạp YOLO và chạy mất vài phút.</p>
+
+      <h3>7. Cảnh mô phỏng – <code>labs/sim_scene.py</code></h3>
+      <p>Xe là các hình chữ nhật màu chạy trên nền xám, 1280×720, 30 FPS. Vì vị trí do mình tự tạo nên <b>biết chắc đáp án</b>. Đây là phần quan trọng nhất của phase 0.</p>
+      <table>
+        <tr><th>Cảnh</th><th>Nội dung cụ thể</th><th>Thử cái gì</th></tr>
+        <tr><td><code>simple</code></td><td>6 xe, mỗi xe một làn nên không che nhau. 4 xe đi xuống, 2 xe đi lên (cố ý lệch số để lộ lỗi đảo chiều). Tốc độ 5.5–7 px/frame, 300 frame. Đáp án: 6 lượt (in 4, out 2)</td><td>Tracking và đếm cơ bản (phase 3, 5, 7, 8)</td></tr>
+        <tr><td><code>crossing</code></td><td>2 ô tô chạy ngang ngược chiều, lệch nhau 40 px theo chiều dọc nên khi gặp nhau hai box chồng lên nhau phần lớn</td><td>Tracker có tráo ID hai xe không (phase 3)</td></tr>
+        <tr><td><code>occlusion</code></td><td>1 xe chạy 8 px/frame qua một vật cản rộng 160 px, bị che đúng 20 frame. Nóc xe vẫn lộ ra nên YOLO "còn thấy" nhưng conf chỉ 0.15–0.24</td><td>Ghép 2 vòng của ByteTrack (phase 3)</td></tr>
+        <tr><td><code>stop_on_line</code></td><td>1 xe dừng đúng trên vạch 90 frame, box rung ±4 px, nhỏ hơn vùng đệm 7.2 px. Đáp án: 1 lượt</td><td>Vùng đệm của bộ đếm (phase 5)</td></tr>
+      </table>
+      <ul>
+        <li><code>make_scene(name, seed)</code> trả về vị trí thật của từng xe ở từng frame. Cùng <code>seed</code> thì kết quả <b>giống hệt</b>, nên test chạy lại lần nào cũng ra như nhau.</li>
+        <li><code>true_events(scene)</code> tính đáp án <b>trực tiếp</b> từ vị trí thật, không dùng lại bộ đếm của phase 5. Có một đáp án độc lập như vậy thì mới kiểm tra được bộ đếm.</li>
+        <li><code>add_noise(scene, jitter_px, miss_rate, flip_rate)</code> biến vị trí thật thành kết quả giống YOLO: bỏ ID, cho box rung, thỉnh thoảng mất box hoặc đoán nhầm loại.</li>
+      </ul>
+      <p>Nhờ mô phỏng, khi bộ đếm cho ra 7 lượt trong khi đáp án là 6, ta biết chắc lỗi nằm ở thuật toán chứ không phải do YOLO đoán sai. Video thật không cho biết điều này.</p>
+
+      <div class="remember"><b>Ghi nhớ cho vấn đáp</b>
+        <ul>
+          <li>Frame là mảng <code>(cao, rộng, 3)</code> màu BGR. Truy cập pixel bằng <code>frame[y, x]</code>.</li>
+          <li>Gốc tọa độ ở góc trên trái, y hướng xuống. Box là <code>(x1, y1, x2, y2)</code>.</li>
+          <li><code>time_s = frame / fps</code> chỉ đúng khi FPS cố định, nên phải chuyển video bằng ffmpeg trước.</li>
+          <li>Cảnh mô phỏng cho đáp án biết trước, dùng để kiểm tra thuật toán mà không bị lỗi của YOLO lẫn vào.</li>
+        </ul>
+      </div>
+      <details><summary>Tự kiểm tra</summary>
+        <ol class="qa">
+          <li>Video 25 FPS, frame 100 ở giây thứ mấy? <span class="a">100 / 25 = 4.00 giây.</span></li>
+          <li>Vì sao phải chuyển FPS không đều về cố định? <span class="a">Vì <code>frame / fps</code> chỉ đúng khi các frame cách đều nhau. Nếu không, giờ xe qua vạch sẽ lệch so với đếm tay và bị ghép sai ở phase 8.</span></li>
+          <li>Mô phỏng có thay được video thật không? <span class="a">Không. Mô phỏng chỉ chứng minh thuật toán đúng với đầu vào đã biết. Độ chính xác thật phải đo trên video thật.</span></li>
+          <li>Ảnh 1280×720, vạch <code>a: [0.5, 0.25]</code> ở pixel nào? <span class="a">(0.5 × 1280, 0.25 × 720) = (640, 180).</span></li>
+        </ol>
+      </details>
+      <label class="donebox"><input type="checkbox" data-done="0"> Tôi đã hiểu và chạy xong phase 0</label>
+    </div>
+    <div class="card run">
+      <h3>▶ Chạy thử</h3>
+      <div class="cmd">python -m labs.p0_video --scene simple</div>
+      <p class="expect">In ra <b>1280 x 720, 30 FPS, 300 frame, 10.00 giây</b>. Mở <code>outputs\labs\p0_sim_simple.mp4</code>: góc trên trái có dòng <code>frame … time …s</code> tăng đều.</p>
+      <div class="cmd">python -m labs.p0_video --scene occlusion</div>
+      <p class="expect">Thay <code>occlusion</code> bằng <code>crossing</code> hoặc <code>stop_on_line</code> để xem các cảnh khác.</p>
+      <div class="cmd">python -m labs.p0_video --video data/clip_thu.mp4</div>
+      <p class="expect">Làm tương tự với video thật có sẵn.</p>
+      <h3>💥 Thử phá</h3>
+      <div class="cmd">python -m labs.p0_video --scene simple --fps 15</div>
+      <p class="expect">Vẫn <b>300 frame</b> nhưng thời lượng thành <b>20 giây</b>, xe chạy chậm một nửa. FPS chỉ là con số ghi trong file, khai báo sai thì mọi <code>time_s</code> đều lệch.</p>
+      <h3>✔ Test</h3>
+      <div class="cmd">python -m pytest tests/test_config.py tests/test_sim.py -q</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 1 ============ -->
+<section id="p1">
+  <h2><span class="num">1</span> IoU và NMS</h2>
+  <div class="badges"><span class="badge noyolo">Không cần YOLO</span><span class="badge">SV1</span><span class="badge">Sản phẩm: src/geometry.py</span></div>
+  <div class="grid">
+    <div class="card explain">
+      <div class="problem"><b>Vấn đề:</b> detector không cho ra đúng một box cho mỗi xe. Quanh mỗi xe thường có <b>nhiều box chồng lên nhau</b>. Giữ hết thì một xe bị đếm thành 2–3 xe. Cần một con số đo <b>hai box trùng nhau đến mức nào</b> (IoU), và một quy tắc <b>bỏ box thừa</b> (NMS).</div>
+
+      <h3>1. Vì sao lại có nhiều box cho một xe?</h3>
+      <p>YOLO chia ảnh thành lưới và ở <b>mỗi ô lưới</b> đều đoán một box. Với ảnh vuông 640×640, YOLO11 đoán ở 3 cỡ lưới 80×80, 40×40 và 20×20, tổng cộng <b>8400 box ứng viên</b>. Các ô nằm gần một chiếc xe đều "nhìn thấy" chiếc xe đó, nên đều đoán ra một box quanh nó với conf khá cao. Lọc theo conf xong vẫn còn vài box gần như trùng nhau trên cùng một xe. NMS là bước dọn dẹp cuối cùng.</p>
+
+      <h3>2. IoU: hai box trùng nhau bao nhiêu</h3>
+      <pre class="formula">IoU = diện tích phần GIAO / diện tích phần HỢP          (Intersection over Union)</pre>
+      <figure class="diagram">
+        <svg viewBox="0 0 520 220" role="img" aria-label="Minh họa IoU">
+          <rect x="40" y="30" width="160" height="160" fill="#e8f0fe" stroke="#2563eb" stroke-width="2"/>
+          <rect x="120" y="30" width="160" height="160" fill="#fdeee4" fill-opacity=".7" stroke="#c2410c" stroke-width="2"/>
+          <rect x="120" y="30" width="80" height="160" fill="#7c3aed" fill-opacity=".28"/>
+          <text x="52" y="52" font-size="14" fill="#2563eb" font-weight="600">A</text>
+          <text x="262" y="52" font-size="14" fill="#c2410c" font-weight="600">B</text>
+          <text x="134" y="114" font-size="12" fill="#4c1d95">giao</text>
+          <text x="134" y="130" font-size="12" fill="#4c1d95">5 × 10</text>
+          <text x="134" y="146" font-size="12" fill="#4c1d95">= 50</text>
+          <text x="40" y="208" font-size="12" fill="#5d6779">0</text><text x="114" y="208" font-size="12" fill="#5d6779">5</text>
+          <text x="192" y="208" font-size="12" fill="#5d6779">10</text><text x="272" y="208" font-size="12" fill="#5d6779">15</text>
+          <text x="310" y="70" font-size="13">A = (0, 0, 10, 10), diện tích 100</text>
+          <text x="310" y="92" font-size="13">B = (5, 0, 15, 10), diện tích 100</text>
+          <text x="310" y="122" font-size="13">Giao = 50</text>
+          <text x="310" y="144" font-size="13">Hợp = 100 + 100 − 50 = 150</text>
+          <text x="310" y="174" font-size="14" font-weight="600">IoU = 50 / 150 = 0.333</text>
+        </svg>
+        <figcaption>Phần tím là phần giao. Phần hợp là toàn bộ vùng được tô (xanh, cam, tím), phần giao chỉ tính một lần.</figcaption>
+      </figure>
+      <p><b>Cách tính phần giao trong code</b> (<code>src/geometry.py</code>):</p>
+      <pre class="code">width  = max(0, min(ax2, bx2) - max(ax1, bx1))   <span class="c"># mép trái của phần giao = mép trái LỚN hơn</span>
+height = max(0, min(ay2, by2) - max(ay1, by1))   <span class="c"># mép phải của phần giao = mép phải NHỎ hơn</span>
+intersection = width * height
+union = area_a + area_b - intersection           <span class="c"># trừ phần giao vì nó bị cộng hai lần</span>
+return intersection / union</pre>
+      <p>Áp vào ví dụ: mép trái phần giao = max(0, 5) = 5, mép phải = min(10, 15) = 10, nên rộng 5. Nếu hai box không chạm nhau, hiệu "mép phải − mép trái" ra số âm, và <code>max(0, …)</code> đưa nó về 0. Hai box chỉ chạm cạnh thì rộng = 0, nên IoU = 0.</p>
+      <p><b>IoU giảm nhanh hơn bạn nghĩ.</b> Hai box cùng cỡ, B trượt ngang một đoạn bằng <i>f</i> lần bề rộng thì IoU = (1 − f) / (1 + f). Kết quả lab:</p>
+      <table class="num">
+        <tr><th>B lệch so với A</th><td>0</td><td>¼ bề rộng</td><td>½ bề rộng</td><td>¾ bề rộng</td><td>cả bề rộng</td></tr>
+        <tr><th>IoU</th><td>1.000</td><td>0.600</td><td><b>0.333</b></td><td>0.143</td><td>0.000</td></tr>
+      </table>
+      <p>Lệch nửa box chỉ còn 0.333, không phải 0.5, vì khi B trượt ra thì phần hợp cũng lớn lên.</p>
+      <p><b>Vì sao không dùng khoảng cách tâm?</b> Vì IoU tự tính theo kích thước box, còn khoảng cách tâm thì không. Cùng lệch 5 px:</p>
+      <ul>
+        <li>Xe máy ở xa, box rộng 20 px: IoU = 15 / 25 = <b>0.60</b>. Thay đổi rất lớn.</li>
+        <li>Xe buýt ở gần, box rộng 200 px: IoU = 195 / 205 = <b>0.95</b>. Gần như không đổi.</li>
+      </ul>
+      <p>Điều này cũng có nghĩa là <b>xe nhỏ khó theo dõi hơn</b>: chỉ cần box rung vài pixel là IoU giữa hai frame đã tụt mạnh. Phase 3 sẽ gặp lại chuyện này.</p>
+
+      <h3>3. NMS: bỏ box thừa</h3>
+      <p>NMS là viết tắt của Non-Maximum Suppression, nghĩa là "dập tắt những box không phải lớn nhất". Thuật toán:</p>
+      <ol>
+        <li>Xếp các box theo <code>conf</code> giảm dần.</li>
+        <li>Lấy box đầu danh sách. Nếu nó chồng lên một box <b>đã giữ</b> với IoU <b>lớn hơn ngưỡng</b> thì bỏ, ngược lại thì giữ.</li>
+        <li>Làm lần lượt đến hết danh sách.</li>
+      </ol>
+      <pre class="code">def nms(detections, iou_thr, agnostic):
+    kept = []
+    for candidate in sorted(detections, key=lambda d: d.conf, reverse=True):
+        is_duplicate = any(
+            (agnostic or candidate.cls == k.cls) and iou(candidate.box, k.box) &gt; iou_thr
+            for k in kept)
+        if not is_duplicate:
+            kept.append(candidate)
+    return kept</pre>
+      <p>Chạy tay với ví dụ của lab, ngưỡng 0.5:</p>
+      <table>
+        <tr><th>Lượt</th><th>Box xét</th><th>So với box đã giữ</th><th>Kết quả</th></tr>
+        <tr><td>1</td><td>A (0,0,100,100), conf 0.9</td><td>chưa có box nào</td><td>giữ A</td></tr>
+        <tr><td>2</td><td>B (10,0,110,100), conf 0.8</td><td>IoU(A, B) = 9000 / 11000 = 0.818 &gt; 0.5</td><td><b>bỏ B</b></td></tr>
+        <tr><td>3</td><td>C (200,0,300,100), conf 0.7</td><td>IoU(A, C) = 0</td><td>giữ C</td></tr>
+      </table>
+      <p>Kết quả còn <b>A và C</b>. Box giữ lại luôn là box có conf cao nhất trong nhóm trùng nhau.</p>
+
+      <h3>4. Chọn ngưỡng NMS là đánh đổi</h3>
+      <p>Ngưỡng phải <b>cao hơn</b> IoU của hai xe thật đứng sát nhau, nhưng <b>thấp hơn</b> IoU của hai box trùng trên cùng một xe.</p>
+      <table>
+        <tr><th>Ngưỡng</th><th>Hậu quả</th></tr>
+        <tr><td>Quá thấp (0.1)</td><td>Hai xe thật đứng sát nhau bị coi là trùng, nên <b>mất xe</b></td></tr>
+        <tr><td>Quá cao (0.95)</td><td>Hai box gần trùng vẫn được giữ, nên <b>một xe còn nhiều box</b></td></tr>
+      </table>
+      <p>Ví dụ từ lab: hai xe máy box rộng 40 px, lệch nhau 15 px, IoU = 25 / 55 = <b>0.455</b>.</p>
+      <ul>
+        <li>Ngưỡng 0.4: vì 0.455 &gt; 0.4 nên xe thứ hai bị xóa. Lab in <code>còn 1 box -&gt; MẤT XE</code>.</li>
+        <li>Ngưỡng 0.5: cả hai xe được giữ.</li>
+      </ul>
+      <p>Ở đường đông xe máy, xe đi sát nhau nhiều, nên ngưỡng nên cao hơn một chút. Dự án dùng <code>iou: 0.5</code>.</p>
+
+      <h3>5. <code>agnostic_nms</code>: NMS theo từng loại hay chung mọi loại</h3>
+      <p>Mặc định, NMS chạy <b>riêng cho từng loại</b>: box <code>car</code> chỉ loại box <code>car</code>, không đụng tới box <code>truck</code>. Ý tưởng là hai vật khác loại có thể đứng chồng lên nhau thật, ví dụ người ngồi trên xe máy.</p>
+      <p>Với xe cộ, cách này gây lỗi. Một chiếc xe bán tải nằm giữa <code>car</code> và <code>truck</code>, nên YOLO hay ra <b>hai box gần trùng khít</b>: <code>car</code> 0.6 và <code>truck</code> 0.5. Kết quả lab:</p>
+      <ul>
+        <li><code>agnostic</code> tắt: còn 2 box. Sang phase 4 hai box thành 2 ID, và <b>một xe bị đếm thành 2</b>. Lab in <code>THỪA XE</code>.</li>
+        <li><code>agnostic</code> bật: box <code>truck</code> conf thấp hơn bị bỏ, còn đúng 1 xe.</li>
+      </ul>
+      <p>Vì vậy config đặt <code>agnostic_nms: true</code>. Rủi ro là khi một xe máy che phía trước một ô tô, hai box có thể bị coi là trùng. Trường hợp này hiếm, vì hai box có kích thước rất khác nhau nên IoU thấp.</p>
+
+      <div class="note"><b>Trong sản phẩm, ai làm NMS?</b> Hàm <code>nms</code> ở trên chỉ nằm trong lab để học. Sản phẩm dùng NMS có sẵn bên trong YOLO. Dự án chỉ truyền hai tham số <code>iou</code> và <code>agnostic_nms</code> từ config vào. Còn hàm <code>iou()</code> trong <code>src/geometry.py</code> thì được dùng thật ở phase 3 (ghép xe giữa hai frame) và phase 8 (so box của máy với box gán tay, IoU ≥ 0.5).</div>
+
+      <div class="remember"><b>Ghi nhớ cho vấn đáp</b>
+        <ul>
+          <li>IoU = giao / hợp, từ 0 đến 1. Lệch nửa box thì IoU = 0.333.</li>
+          <li>NMS: giữ box conf cao nhất, bỏ các box chồng lên nó quá ngưỡng, lặp lại.</li>
+          <li>Ngưỡng thấp làm mất xe đứng sát nhau. Ngưỡng cao để lại box thừa.</li>
+          <li>Bật <code>agnostic_nms</code> để một xe không ra hai box khác loại rồi bị đếm hai lần.</li>
+        </ul>
+      </div>
+      <details><summary>Tự kiểm tra</summary>
+        <ol class="qa">
+          <li>Vì sao không dùng khoảng cách tâm thay cho IoU? <span class="a">Khoảng cách tâm không xét kích thước box: lệch 5 px là nhiều với xe máy ở xa nhưng không đáng kể với xe buýt ở gần.</span></li>
+          <li>Đường đông xe máy thì ngưỡng NMS nên cao hay thấp? <span class="a">Cao hơn một chút, để hai xe máy sát nhau không bị coi là một. Đổi lại dễ còn box thừa.</span></li>
+          <li><code>agnostic_nms</code> có thể gây hại khi nào? <span class="a">Khi hai xe khác loại che nhau nhiều, ví dụ xe máy trước ô tô. Trường hợp này hiếm vì kích thước hai box khác nhau nên IoU thấp.</span></li>
+          <li>Box B nằm trọn trong A, diện tích bằng ¼ của A. IoU bằng bao nhiêu? <span class="a">Giao = diện tích B, hợp = diện tích A, nên IoU = 0.25.</span></li>
+        </ol>
+      </details>
+      <label class="donebox"><input type="checkbox" data-done="1"> Tôi đã hiểu và chạy xong phase 1</label>
+    </div>
+    <div class="card run">
+      <h3>▶ Chạy thử</h3>
+      <div class="cmd">python -m labs.p1_iou_nms --step iou</div>
+      <p class="expect">Trượt box B ngang qua A rồi vẽ đồ thị IoU. Lệch nửa box thì IoU = <b>0.333</b>.</p>
+      <div class="cmd">python -m labs.p1_iou_nms --step nms --iou 0.5</div>
+      <p class="expect">Ba box A, B, C. IoU(A, B) = 0.818 &gt; 0.5 nên B bị bỏ, còn <b>A và C</b>.</p>
+      <div class="cmd">python -m labs.p1_iou_nms --step traffic --iou 0.4</div>
+      <p class="expect">Hai tình huống: hai xe máy sát nhau, và một xe có hai nhãn. Chạy lại với <code>--iou 0.5</code> để so sánh.</p>
+      <h3>💥 Thử phá</h3>
+      <div class="cmd">python -m labs.p1_iou_nms --step traffic --iou 0.1
+python -m labs.p1_iou_nms --step traffic --iou 0.95</div>
+      <p class="expect">Ngưỡng 0.1 làm mất xe. Ngưỡng 0.95 để lại box thừa.</p>
+      <h3>✔ Test</h3>
+      <div class="cmd">python -m pytest tests/test_geometry.py -q</div>
+      <figure><img src="../phases/phase_1_iou_nms/ket_qua/p1_iou.png" alt=""><figcaption>IoU giảm nhanh khi box trượt ra (p1_iou.png)</figcaption></figure>
+      <figure><img src="../phases/phase_1_iou_nms/ket_qua/p1_two_labels.png" alt=""><figcaption>Một xe hai nhãn: tắt và bật agnostic (p1_two_labels.png)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 2 ============ -->
+<section id="p2">
+  <h2><span class="num">2</span> Phát hiện xe bằng YOLO</h2>
+  <div class="badges"><span class="badge yolo">Cần YOLO</span><span class="badge">SV1</span><span class="badge">Sản phẩm: chọn ngưỡng ban đầu</span></div>
+  <div class="grid">
+    <div class="card explain">
+      <div class="problem"><b>Vấn đề:</b> trong <b>một</b> frame có những xe nào, nằm ở đâu, thuộc loại gì? Đây là bài toán <b>phát hiện đối tượng</b> (object detection). Phase này chưa quan tâm frame trước hay frame sau.</div>
+
+      <h3>1. Phát hiện khác phân loại và theo dõi thế nào</h3>
+      <table>
+        <tr><th>Bài toán</th><th>Đầu vào</th><th>Đầu ra</th><th>Trong dự án</th></tr>
+        <tr><td>Phân loại</td><td>1 ảnh</td><td>1 nhãn cho cả ảnh: "ảnh này có ô tô"</td><td>Không dùng riêng</td></tr>
+        <tr><td><b>Phát hiện</b></td><td>1 ảnh</td><td>Nhiều box, mỗi box kèm loại và conf</td><td><b>Phase 2</b></td></tr>
+        <tr><td>Theo dõi</td><td>Chuỗi ảnh</td><td>Box kèm ID giữ nguyên qua các frame</td><td>Phase 3, 4</td></tr>
+      </table>
+
+      <h3>2. YOLO hoạt động thế nào</h3>
+      <p>YOLO là viết tắt của "You Only Look Once". Mô hình đưa ảnh qua mạng nơ-ron <b>một lần</b> và nhận về mọi box cùng lúc. Các mô hình kiểu cũ (như R-CNN) làm hai bước: tìm vùng có thể có vật trước, rồi mới phân loại từng vùng, nên chậm hơn nhiều.</p>
+      <p>Đường đi của một frame 1280×720 qua YOLO:</p>
+      <ol>
+        <li><b>Thu nhỏ ảnh</b> về <code>imgsz</code> mà giữ nguyên tỷ lệ. Với <code>imgsz: 640</code>, ảnh còn 640×360, rồi được thêm viền cho đủ bội số của 32 (640×384).</li>
+        <li><b>Backbone</b>: các lớp tích chập trích đặc trưng. Lớp đầu bắt cạnh và góc, các lớp sau ghép lại thành bánh xe, kính xe, rồi hình dáng cả chiếc xe. Càng vào sâu, bản đồ đặc trưng càng nhỏ nhưng càng "hiểu" nhiều.</li>
+        <li><b>Neck</b>: trộn đặc trưng ở nhiều độ phân giải. Lưới mịn (bước 8 px) giữ chi tiết để thấy xe nhỏ ở xa. Lưới thô (bước 32 px) nhìn được cả xe buýt to ở gần.</li>
+        <li><b>Head</b>: ở mỗi ô lưới đoán một box (4 số) và 80 điểm, mỗi điểm ứng với một loại trong COCO. Ảnh 640×640 cho ra 8400 box ứng viên.</li>
+        <li><b>Hậu xử lý</b>: bỏ box có điểm thấp hơn <code>conf</code>, chạy NMS (phase 1), rồi đổi tọa độ box về kích thước frame gốc.</li>
+      </ol>
+      <p>Với YOLO11, <code>conf</code> của một box chính là <b>điểm cao nhất</b> trong 80 điểm loại của box đó. Box có điểm <code>car</code> = 0.7 thì được ghi là <code>car</code>, conf 0.7.</p>
+
+      <h3>3. Không cần tự huấn luyện</h3>
+      <p>Mô hình đã được huấn luyện sẵn (pretrained) trên bộ ảnh <b>COCO</b> gồm 80 loại vật. Trong đó có đủ 4 loại xe dự án cần, nên dùng được ngay. Dự án chỉ giữ 4 loại:</p>
+      <pre class="code">COCO_CLASSES = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
+model.predict(frame, classes=list(COCO_CLASSES), ...)   <span class="c"># chỉ trả về 4 loại này</span></pre>
+      <p>Truyền <code>classes=</code> vào YOLO thì các loại khác (người, xe đạp, đèn giao thông…) bị bỏ ngay bên trong mô hình. Người ngồi trên xe máy vì thế không bị tính, chỉ chiếc xe máy được tính.</p>
+      <p>Dự án có hai cỡ mô hình:</p>
+      <table>
+        <tr><th>File</th><th>Cỡ</th><th>Số tham số</th><th>Đặc điểm</th></tr>
+        <tr><td><code>yolo11n.pt</code></td><td>nano, 5.6 MB</td><td>khoảng 2.6 triệu</td><td>Nhanh, kém hơn với xe nhỏ hoặc bị che</td></tr>
+        <tr><td><code>yolo11s.pt</code></td><td>small, 19 MB</td><td>khoảng 9.4 triệu</td><td>Chính xác hơn, chạy chậm hơn. Lần chạy thử ở phase 9 đo được 6.94 FPS, so với 9.67 FPS của bản nano</td></tr>
+      </table>
+
+      <h3>4. Ba tham số điều khiển kết quả</h3>
+      <table>
+        <tr><th>Tham số</th><th>Ý nghĩa</th><th>Tăng lên thì</th><th>Dự án đặt</th></tr>
+        <tr><td><code>conf</code></td><td>Bỏ box có điểm thấp hơn mức này</td><td>Bớt nhận nhầm, thêm bỏ sót</td><td>0.1</td></tr>
+        <tr><td><code>iou</code></td><td>Ngưỡng NMS (phase 1)</td><td>Giữ được xe sát nhau, dễ thừa box</td><td>0.5</td></tr>
+        <tr><td><code>imgsz</code></td><td>Cạnh dài của ảnh đưa vào mô hình</td><td>Thấy xe nhỏ tốt hơn, chạy chậm hơn</td><td>640</td></tr>
+      </table>
+      <p><b>Vì sao <code>conf</code> chỉ đặt 0.1?</b> Ở phase này, 0.1 trông có vẻ quá thấp vì sẽ ra nhiều box nhầm. Nhưng box conf thấp cần cho phase 4: ByteTrack dùng box từ 0.1 đến 0.25 để giữ ID cho xe đang bị che. ByteTrack cũng không cho box conf thấp tạo xe mới, nên box nhầm không biến thành xe giả.</p>
+      <p><b>Ví dụ <code>imgsz</code>.</b> Ảnh rộng 1920 thu về 640 là nhỏ đi 3 lần. Xe máy rộng 30 px chỉ còn 10 px, khoảng một ô lưới mịn, rất khó nhận ra. Với <code>imgsz: 960</code> thì còn 15 px. Đổi lại, số pixel tăng (960/640)² = 2.25 lần nên chạy chậm hơn hẳn. Phase 9 sẽ đo xem đánh đổi này có đáng không.</p>
+
+      <h3>5. Conf không phải là xác suất đúng</h3>
+      <p>Conf 0.8 <b>không</b> có nghĩa là "đúng 80%". Đó là điểm của mô hình, dùng để xếp hạng và lọc box. Trên ảnh khác với ảnh huấn luyện (góc quay lạ, xe Việt Nam, trời mưa), mô hình có thể rất "tự tin" mà vẫn sai. Muốn biết độ đúng thật thì phải đo bằng Precision ở phase 8.</p>
+
+      <h3>6. Vì sao không đếm xe bằng cách cộng số box</h3>
+      <p>Mỗi frame được xử lý <b>độc lập</b>, không biết gì về frame trước. Một ô tô xuất hiện 3 giây trong video 30 FPS sẽ cho khoảng <b>90 box</b>, ở 90 frame khác nhau. Thêm vào đó:</p>
+      <ul>
+        <li>Có frame xe bị che hoặc mờ nên mất box. Số box theo thời gian vì thế "nhấp nháy".</li>
+        <li>Có frame xuất hiện box nhầm, chỉ lóe lên một lần.</li>
+      </ul>
+      <p>Lab <code>--step video</code> cho thấy chỉ vài xe thật mà ra hàng trăm box. Muốn biết box nào ở frame sau là cùng chiếc xe ở frame trước, cần <b>theo dõi</b> (tracking). Đó là việc của phase 3.</p>
+
+      <h3>7. Code trong dự án</h3>
+      <pre class="code">def detect(model, frame, imgsz, conf, iou, agnostic_nms):
+    result = model.predict(frame, imgsz=imgsz, conf=conf, iou=iou,
+                           agnostic_nms=agnostic_nms, classes=list(COCO_CLASSES))[0]
+    return [Detection(tuple(box), conf, COCO_CLASSES[int(cls)])
+            for box, conf, cls in zip(result.boxes.xyxy.tolist(), ...)]</pre>
+      <p><code>boxes.xyxy</code> là tọa độ <code>(x1, y1, x2, y2)</code> đã đổi về pixel của frame gốc, đúng quy ước phase 0. Kết quả là danh sách <code>Detection</code>, chưa có ID.</p>
+
+      <div class="remember"><b>Ghi nhớ cho vấn đáp</b>
+        <ul>
+          <li>YOLO đưa ảnh qua mạng một lần: backbone trích đặc trưng, neck trộn nhiều tỷ lệ, head đoán box và điểm từng loại, cuối cùng lọc conf và NMS.</li>
+          <li>Dùng mô hình pretrained trên COCO, chỉ giữ 4 loại: car 2, motorcycle 3, bus 5, truck 7.</li>
+          <li><code>imgsz</code> lớn thì thấy xe nhỏ tốt hơn nhưng chậm hơn. <code>conf</code> để thấp (0.1) vì tracker cần box conf thấp.</li>
+          <li>Không đếm được bằng cách cộng box, vì mỗi xe xuất hiện ở hàng chục frame.</li>
+        </ul>
+      </div>
+      <details><summary>Tự kiểm tra</summary>
+        <ol class="qa">
+          <li>Vì sao không cần tự train? <span class="a">COCO đã có đủ 4 loại xe cần dùng, và đề cho phép dùng mô hình pretrained.</span></li>
+          <li>Conf 0.8 có phải là "đúng 80%" không? <span class="a">Không chắc. Đó là điểm của mô hình, dùng để xếp hạng và lọc. Độ đúng thật phải đo bằng Precision ở phase 8.</span></li>
+          <li>Xe ba gác không có trong COCO thì mô hình làm gì? <span class="a">Bỏ sót, hoặc gán vào loại gần giống như <code>truck</code> hay <code>motorcycle</code>. Nên ghi vào phần giới hạn của báo cáo.</span></li>
+          <li>Đổi <code>imgsz</code> từ 640 lên 960 thì số pixel mô hình phải xử lý tăng bao nhiêu lần? <span class="a">(960 / 640)² = 2.25 lần.</span></li>
+        </ol>
+      </details>
+      <label class="donebox"><input type="checkbox" data-done="2"> Tôi đã hiểu và chạy xong phase 2</label>
+    </div>
+    <div class="card run">
+      <h3>▶ Chạy thử</h3>
+      <div class="cmd">python -m labs.p2_detect --step image</div>
+      <p class="expect">Chạy trên ảnh <code>bus.jpg</code> mẫu. Sau khi lọc 4 loại xe, <b>người trong ảnh biến mất</b>.</p>
+      <div class="cmd">python -m labs.p2_detect --step conf --video data/clip_thu.mp4 --frame 200</div>
+      <p class="expect">Vẽ cạnh nhau các mức conf 0.1, 0.25, 0.5, 0.7. Conf càng cao thì càng ít box.</p>
+      <div class="cmd">python -m labs.p2_detect --step imgsz --video data/clip_thu.mp4 --frame 200</div>
+      <p class="expect">So 640 với 960, <code>yolo11n</code> với <code>yolo11s</code>: số box và thời gian xử lý.</p>
+      <div class="cmd">python -m labs.p2_detect --step video --video data/clip_thu.mp4</div>
+      <p class="expect">Đồ thị số box theo frame <b>nhấp nháy</b>, tổng số box lớn hơn số xe rất nhiều.</p>
+      <h3>💥 Thử phá</h3>
+      <div class="cmd">python -m labs.p2_detect --step conf --video data/clip_thu.mp4 --frame 200 --conf 0.05 0.25
+python -m labs.p2_detect --step imgsz --video data/clip_thu.mp4 --frame 200 --imgsz 320 640</div>
+      <p class="expect">Conf 0.05: vật gì bị nhận nhầm là xe? Ảnh 320: loại xe nào mất trước?</p>
+      <h3>✔ Test</h3>
+      <div class="cmd">python -m pytest tests/test_detection.py -q</div>
+      <figure><img src="../phases/phase_2_detection/ket_qua/p2_conf.jpg" alt=""><figcaption>Cùng một frame với các mức conf khác nhau (p2_conf.jpg)</figcaption></figure>
+      <figure><img src="../phases/phase_2_detection/ket_qua/p2_video.png" alt=""><figcaption>Số box theo frame: không dùng để đếm được (p2_video.png)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 3 ============ -->
+<section id="p3">
+  <h2><span class="num">3</span> Nguyên lý tracking</h2>
+  <div class="badges"><span class="badge noyolo">Không cần YOLO</span><span class="badge">SV1</span><span class="badge">Tracker mini để học, không dùng trong sản phẩm</span></div>
+  <div class="grid">
+    <div class="card explain">
+      <div class="problem"><b>Vấn đề:</b> YOLO cho ra box ở từng frame riêng lẻ. Làm sao biết box ở frame này và box ở frame trước là <b>cùng một chiếc xe</b>, để gán cho nó một <b>ID</b> giữ nguyên từ lúc xe vào hình đến lúc ra khỏi hình?</div>
+
+      <h3>1. Vì sao cần ID</h3>
+      <p>Bộ đếm ở phase 5 cần biết <b>một chiếc xe</b> trước đó ở bên này vạch, giờ đã sang bên kia. Muốn vậy phải nối được vị trí của cùng một xe qua các frame. Nếu ID đổi giữa chừng, bộ đếm tưởng đó là xe mới và đếm sai.</p>
+      <p>Cách làm phổ biến gọi là <b>tracking-by-detection</b>: detector tìm box ở từng frame, còn tracker chỉ lo <b>nối</b> các box đó lại. Tracker chỉ làm việc với box, không nhìn ảnh.</p>
+
+      <h3>2. Vòng lặp của mọi tracker</h3>
+      <div class="flow"><span>1. Dự đoán vị trí mới của xe cũ</span><i>→</i><span>2. Ghép xe cũ với box mới</span><i>→</i><span>3. Cập nhật xe ghép được</span><i>→</i><span>4. Tạo xe mới / xóa xe mất lâu</span></div>
+      <p>Mỗi xe đang theo dõi gọi là một <b>track</b>. Phase này tự viết một tracker nhỏ (<code>labs/mini_tracker.py</code>, khoảng 140 dòng) qua 5 bước. Mỗi bước thêm một ý tưởng để sửa một lỗi của bước trước. Sản phẩm thật dùng ByteTrack của thư viện ở phase 4, nhưng ByteTrack được xây từ đúng những ý tưởng này.</p>
+
+      <h3>3. Bước <code>iou</code>: ghép bằng IoU</h3>
+      <p>Lập bảng IoU giữa mọi track cũ và mọi box mới. Cặp nào IoU cao (từ <code>min_iou = 0.3</code> trở lên) thì coi là cùng một xe. Ý tưởng: giữa hai frame liền nhau (1/30 giây), xe chỉ đi một đoạn ngắn nên box cũ và box mới chồng lên nhau nhiều.</p>
+      <p><b>Điểm yếu:</b> xe đi càng nhanh, hoặc video càng ít frame, thì box cũ và box mới càng ít chồng lên nhau. Kết quả lab với box rộng 40 px:</p>
+      <table class="num">
+        <tr><th>Xe đi mỗi frame</th><td>5 px</td><td>10 px</td><td>20 px</td><td>30 px</td><td>40 px</td></tr>
+        <tr><th>IoU giữa 2 frame</th><td>0.78</td><td>0.60</td><td>0.33</td><td>0.14</td><td>0.00</td></tr>
+      </table>
+      <p>Lab bỏ bớt frame của cảnh <code>simple</code> để giả lập FPS thấp (xe đi khoảng 6 px/frame):</p>
+      <table class="num">
+        <tr><th>Giữ lại</th><td>mọi frame</td><td>1/3 frame</td><td>1/5 frame</td><td>1/8 frame</td><td>1/10 frame</td></tr>
+        <tr><th>Số ID tạo ra (đúng là 6)</th><td>6</td><td>6</td><td>6</td><td><b>33</b></td><td><b>29</b></td></tr>
+      </table>
+      <p>Giữ 1/8 frame thì mỗi bước xe đi khoảng 48 px, dài hơn cả bề rộng xe máy (40 px). IoU về 0, tracker không ghép được nên cứ mỗi frame lại cấp ID mới.</p>
+
+      <h3>4. Bước <code>hungarian</code>: ghép tối ưu cả bảng</h3>
+      <p>Cách tự nhiên nhất là <b>tham lam</b>: chọn cặp IoU cao nhất trước, rồi cặp cao nhất trong số còn lại. Cách này có thể làm hỏng cặp còn lại:</p>
+      <table>
+        <tr><th></th><th>Box 1</th><th>Box 2</th></tr>
+        <tr><td>Track 1</td><td>0.60</td><td>0.50</td></tr>
+        <tr><td>Track 2</td><td>0.55</td><td>0.10</td></tr>
+      </table>
+      <table>
+        <tr><th>Cách ghép</th><th>Ngưỡng 0</th><th>Ngưỡng 0.3</th></tr>
+        <tr><td>Tham lam</td><td>T1–B1, T2–B2, tổng 0.70</td><td>Chỉ T1–B1, tổng 0.60. <b>T2 mất dấu</b> vì T2–B2 = 0.10 dưới ngưỡng</td></tr>
+        <tr><td>Hungarian</td><td>T1–B2, T2–B1, tổng <b>1.05</b></td><td>T1–B2, T2–B1, tổng <b>1.05</b>. Giữ được cả hai</td></tr>
+      </table>
+      <p><b>Thuật toán Hungarian</b> tìm cách ghép mỗi hàng với nhiều nhất một cột sao cho <b>tổng</b> là lớn nhất (hoặc tổng chi phí nhỏ nhất). Dự án gọi hàm có sẵn của scipy:</p>
+      <pre class="code">rows, cols = linear_sum_assignment(allowed, maximize=True)
+<span class="c"># cặp nào dưới ngưỡng min_iou thì bị loại khỏi kết quả</span></pre>
+      <p>Trên cảnh <code>crossing</code> sạch, hai cách cho kết quả như nhau. Hungarian có lợi khi nhiều xe đi sát nhau và bảng IoU "khó".</p>
+
+      <h3>5. Bước <code>predict</code>: dự đoán vị trí trước khi ghép</h3>
+      <p>Khi YOLO mất box vài frame (xe bị che, ảnh mờ), xe vẫn tiếp tục chạy. Ví dụ xe rộng 60 px đi 8 px/frame, mất box 10 frame thì đã đi 80 px. Box cũ và box mới không còn chồng nhau, IoU = 0, nên xe bị cấp ID mới.</p>
+      <p>Cách sửa: <b>đoán xem xe đang ở đâu</b> rồi mới tính IoU với box đoán đó. Tracker mini dùng mô hình đơn giản nhất là "xe chạy đều":</p>
+      <pre class="code">velocity = (tâm mới − tâm cũ) / số frame đã trôi qua     <span class="c"># px mỗi frame</span>
+velocity = (velocity cũ + velocity mới) / 2               <span class="c"># lấy trung bình để box rung không làm giật</span>
+box dự đoán = box cũ + velocity × (số frame mất dấu + 1)</pre>
+      <p>Tâm xe ở 100, 110, 120 thì frame sau đoán là <b>130</b>. Mất box 5 frame thì đoán đã đi thêm 6 × 10 = 60 px.</p>
+      <p>Kết quả lab, cảnh <code>crossing</code> với box bị mất 10 frame liên tiếp (frame 40–49):</p>
+      <table>
+        <tr><th></th><th>ID tạo ra (đúng là 2)</th><th>Số lần đổi ID</th></tr>
+        <tr><td>Tắt dự đoán</td><td><b>4</b></td><td>2</td></tr>
+        <tr><td>Bật dự đoán</td><td>2</td><td>0</td></tr>
+      </table>
+      <p><b>Kalman Filter</b> là phiên bản "xịn" của ý tưởng này, và là thứ ByteTrack dùng. Nó theo dõi vị trí, kích thước box và vận tốc của từng thứ. Mỗi frame, nó đưa ra một dự đoán, rồi khi có box đo được thì <b>trộn</b> hai bên theo độ tin cậy. Ví dụ dự đoán 130 và box đo được 126: nếu hai bên đáng tin như nhau thì lấy khoảng 128. Nếu box đo hay rung thì nghiêng về dự đoán, nếu dự đoán hay sai thì nghiêng về box đo.</p>
+
+      <h3>6. Bước <code>buffer</code>: vòng đời của một track</h3>
+      <p>Track không ghép được ở frame nào thì tăng biến đếm <code>lost</code> lên 1. Ghép lại được thì <code>lost</code> về 0. Khi <code>lost</code> vượt quá <code>track_buffer</code> thì xóa track đó.</p>
+      <table>
+        <tr><th><code>track_buffer</code></th><th>Xe bị mất box 20 frame</th><th>Xe 1 khuất hẳn, 100 frame sau xe 2 hiện ra đúng chỗ đó</th></tr>
+        <tr><td>5</td><td><b>Sai</b>: xe bị xóa quá sớm, hiện lại bị cấp ID mới</td><td>Đúng: 2 ID</td></tr>
+        <tr><td>30</td><td>Đúng: giữ ID</td><td>Đúng: 2 ID</td></tr>
+        <tr><td>150</td><td>Đúng: giữ ID</td><td><b>Sai</b>: xe 2 nhận nhầm ID của xe 1</td></tr>
+      </table>
+      <p>Quá ngắn thì đứt ID. Quá dài thì một xe mới có thể "nhận" ID của xe đã đi mất. <code>track_buffer</code> tính bằng <b>frame</b>: 30 frame ở video 30 FPS là 1 giây, nhưng ở video 60 FPS chỉ còn nửa giây.</p>
+
+      <h3>7. Bước <code>two_stage</code>: ý tưởng cốt lõi của ByteTrack</h3>
+      <p>Xe bị che một phần thì YOLO <b>vẫn thấy</b>, nhưng conf thấp. Ở cảnh <code>occlusion</code>, conf tụt còn 0.15–0.24. Tracker thông thường bỏ các box này vì sợ là box nhầm, nên xe bị mất dấu suốt thời gian bị che.</p>
+      <p>ByteTrack chia box thành hai nhóm và ghép hai vòng:</p>
+      <ol>
+        <li><b>Vòng 1:</b> mọi track ghép với box conf <b>cao</b> (từ 0.25 trở lên).</li>
+        <li><b>Vòng 2:</b> những track còn chưa ghép được thử ghép tiếp với box conf <b>thấp</b> (0.1 đến 0.25).</li>
+        <li>Box conf cao còn thừa thì <b>tạo track mới</b>. Box conf thấp còn thừa thì <b>bỏ</b>.</li>
+      </ol>
+      <pre class="code">high = [d for d in detections if d.conf &gt;= self.high_thresh]
+low  = [d for d in detections if self.low_thresh &lt;= d.conf &lt; self.high_thresh]
+unmatched, new = self._match_and_update(self._targets, high)    <span class="c"># vòng 1</span>
+if self.two_stage:
+    unmatched, _ = self._match_and_update(unmatched, low)       <span class="c"># vòng 2: phần thừa bị bỏ (_)</span>
+<span class="c"># chỉ `new` (box conf cao còn thừa) mới được tạo track mới</span></pre>
+      <div class="key"><b>Mấu chốt:</b> box conf thấp chỉ được <b>nối vào track đã có</b>, không bao giờ tạo ID mới. Box conf thấp nằm cạnh một xe đang được theo dõi thì nhiều khả năng là chính xe đó bị che. Còn box conf thấp đứng một mình thì nhiều khả năng là nhiễu, nên bỏ đi. Nhờ vậy dùng được box conf thấp mà không sinh ra xe giả.</div>
+      <p>Kết quả lab, cảnh <code>occlusion</code>, xe bị che 20 frame, <code>track_buffer = 5</code>:</p>
+      <table>
+        <tr><th></th><th>ID tạo ra (đúng là 1)</th></tr>
+        <tr><td>Ghép 1 vòng</td><td><b>2</b>: box conf thấp bị bỏ, xe mất dấu quá 5 frame nên bị xóa, hiện lại thành xe mới</td></tr>
+        <tr><td>Ghép 2 vòng</td><td>1: box conf thấp nối tiếp track nên xe không bao giờ bị coi là mất dấu</td></tr>
+      </table>
+
+      <h3>8. Lab đo "đúng hay sai" bằng cách nào</h3>
+      <p>Mỗi bước in ra <b>số ID đã tạo</b> và <b>số lần đổi ID</b>, so với số xe thật của cảnh. Đếm đổi ID (<code>count_id_switches</code>): ở mỗi frame, ghép xe thật với track bằng IoU ≥ 0.5. Nếu một xe thật đang mang ID 3 mà frame sau lại mang ID 7 thì tính 1 lần đổi ID. Tracker hoàn hảo có số ID bằng số xe và 0 lần đổi.</p>
+
+      <div class="remember"><b>Ghi nhớ cho vấn đáp</b>
+        <ul>
+          <li>Vòng lặp tracker: dự đoán → ghép → cập nhật → tạo mới hoặc xóa.</li>
+          <li>Kalman Filter đoán xe sẽ ở đâu. Hungarian chọn cách ghép có tổng tốt nhất.</li>
+          <li><code>track_buffer</code> ngắn quá thì đứt ID, dài quá thì nhận nhầm ID của xe cũ.</li>
+          <li>ByteTrack ghép 2 vòng. Box conf thấp chỉ nối vào track có sẵn, không tạo xe mới.</li>
+        </ul>
+      </div>
+      <details><summary>Tự kiểm tra</summary>
+        <ol class="qa">
+          <li>Kalman Filter giải quyết việc gì, Hungarian giải quyết việc gì? <span class="a">Kalman đoán xe sẽ ở đâu. Hungarian chọn cách ghép track với box sao cho tổng chi phí tốt nhất.</span></li>
+          <li>ByteTrack khác tracker thường ở điểm nào? <span class="a">Dùng cả box conf thấp ở vòng ghép thứ hai để cứu xe bị che, thay vì bỏ đi.</span></li>
+          <li>Tracker có nhìn màu sắc, hình dáng xe không? <span class="a">ByteTrack thì không, chỉ dùng vị trí, chuyển động và conf. BoT-SORT có thể thêm đặc trưng hình ảnh.</span></li>
+          <li>Vì sao giữ 1/8 frame thì tracker hỏng hẳn mà 1/5 thì không? <span class="a">Ở 1/8, mỗi bước xe đi khoảng 48 px, dài hơn bề rộng xe máy 40 px, nên box cũ và mới không còn chồng nhau (IoU = 0).</span></li>
+        </ol>
+      </details>
+      <label class="donebox"><input type="checkbox" data-done="3"> Tôi đã hiểu và chạy xong phase 3</label>
+    </div>
+    <div class="card run">
+      <h3>▶ Chạy thử</h3>
+      <p class="expect">Mỗi bước in ra <b>số ID đã tạo</b> so với <b>số xe thật</b>, và <b>số lần đổi ID</b>.</p>
+      <div class="cmd">python -m labs.p3_tracking --step iou</div>
+      <p class="expect">Cảnh <code>simple</code>: số ID bằng số xe.</p>
+      <div class="cmd">python -m labs.p3_tracking --step hungarian</div>
+      <p class="expect">Bảng mẫu ra T1–B2, T2–B1. Sau đó chạy cảnh <code>crossing</code>.</p>
+      <div class="cmd">python -m labs.p3_tracking --step predict</div>
+      <p class="expect">So bật và tắt dự đoán. Box dự đoán được vẽ nét đứt.</p>
+      <div class="cmd">python -m labs.p3_tracking --step buffer</div>
+      <p class="expect">Chạy với 5, 30, 150. Quá ngắn thì cấp ID mới, quá dài thì dễ nhận nhầm ID cũ.</p>
+      <div class="cmd">python -m labs.p3_tracking --step two_stage</div>
+      <p class="expect">Cảnh <code>occlusion</code>: ghép 1 vòng tạo ID mới, ghép 2 vòng <b>giữ ID cũ</b>.</p>
+      <div class="cmd">python -m labs.p3_tracking</div>
+      <p class="expect">Không ghi <code>--step</code> thì chạy cả 5 bước.</p>
+      <h3>💥 Thử phá</h3>
+      <div class="cmd">python -m labs.p3_tracking --step iou --every 3
+python -m labs.p3_tracking --step predict --miss 0.5</div>
+      <p class="expect">Chỉ giữ 1 trong 3 frame để giả lập FPS thấp. Mất nửa số box khi bật và tắt dự đoán.</p>
+      <h3>✔ Test</h3>
+      <div class="cmd">python -m pytest tests/test_mini_tracker.py -q</div>
+      <p class="expect">Video so sánh nằm ở <code>outputs\labs\p3_predict.mp4</code> và <code>p3_two_stage.mp4</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 4 ============ -->
+<section id="p4">
+  <h2><span class="num">4</span> ByteTrack trên video thật</h2>
+  <div class="badges"><span class="badge yolo">Cần YOLO</span><span class="badge">SV1</span><span class="badge">Sản phẩm: src/detector_tracker.py</span></div>
+  <div class="grid">
+    <div class="card explain">
+      <div class="problem"><b>Vấn đề:</b> ghép YOLO (phase 2) với ByteTrack thật của thư viện Ultralytics, sao cho trên video thật mỗi xe <b>giữ một ID</b> từ lúc vào đến lúc ra khỏi hình. Phase 3 dạy ý tưởng, phase 4 là bản dùng trong sản phẩm.</div>
+
+      <h3>1. Lớp bọc <code>DetectorTracker</code> – <code>src/detector_tracker.py</code></h3>
+      <p>Phần còn lại của hệ thống chỉ cần gọi một hàm: đưa vào một frame, nhận về danh sách <code>Track</code>. Mọi chi tiết của YOLO và ByteTrack nằm gọn trong lớp này.</p>
+      <pre class="code">class DetectorTracker:
+    def __init__(self, config):
+        self.options = {"imgsz": ..., "conf": ..., "iou": ..., "agnostic_nms": ...,
+                        "classes": [2, 3, 5, 7],
+                        "persist": True}       <span class="c"># thiếu dòng này thì tracker quên hết sau mỗi frame</span>
+        self._model = load_model(config["model"]["weights"])
+        self.options["tracker"] = write_tracker_file(config["tracker"], ...)
+
+    def update(self, frame):
+        boxes = self._model.track(frame, **self.options)[0].boxes
+        if boxes.id is None:                   <span class="c"># frame không có xe nào có ID</span>
+            return []
+        return [Track(int(id), tuple(box), conf, COCO_CLASSES[int(cls)]) for ...]</pre>
+      <ul>
+        <li><code>model.track(...)</code> làm cả hai việc: chạy YOLO để lấy box, rồi đưa box cho ByteTrack để gán ID.</li>
+        <li>Ultralytics đọc tham số tracker từ một file YAML. <code>write_tracker_file</code> lấy file mặc định của thư viện làm nền, ghi đè các giá trị trong config của dự án, rồi lưu ra thư mục tạm.</li>
+        <li><b><code>persist=True</code></b>: Ultralytics giữ tracker bên trong mô hình. Không có cờ này, mỗi lần gọi <code>track()</code> tracker bị tạo lại từ đầu, nên frame nào cũng thành xe mới với ID mới.</li>
+        <li><b>Mỗi video một đối tượng mới.</b> Tracker nhớ các xe đang theo dõi. Dùng lại đối tượng cũ cho video khác thì ID và trạng thái của video trước lẫn sang video sau.</li>
+      </ul>
+
+      <h3>2. ByteTrack làm gì ở mỗi frame</h3>
+      <p>Với tham số mặc định của dự án, mỗi frame ByteTrack làm các bước sau:</p>
+      <ol>
+        <li>YOLO trả về các box có conf ≥ <code>model.conf</code> = 0.1.</li>
+        <li>Chia box thành hai nhóm: <b>cao</b> (≥ 0.25) và <b>thấp</b> (lớn hơn 0.1 và nhỏ hơn 0.25).</li>
+        <li><b>Kalman Filter</b> dự đoán vị trí mới của mọi track, kể cả track đang mất dấu.</li>
+        <li><b>Vòng 1</b>: mọi track ghép với box nhóm cao. Chi phí = 1 − IoU × conf. Chỉ nhận cặp có chi phí ≤ <code>match_thresh</code> = 0.8.</li>
+        <li><b>Vòng 2</b>: track vừa thấy ở frame trước mà chưa ghép được thì ghép với box nhóm thấp. Vòng này chỉ dùng IoU, nhận cặp có IoU ≥ 0.5 (số cố định trong thư viện).</li>
+        <li>Track vẫn không ghép được thì chuyển sang trạng thái <b>mất dấu</b>. Mất dấu quá <code>track_buffer</code> = 30 frame thì bị xóa.</li>
+        <li>Box nhóm cao còn thừa, có conf ≥ <code>new_track_thresh</code> = 0.25, thì thành <b>track tạm</b>. Track tạm phải được thấy lại ở frame kế tiếp mới được cấp ID chính thức. Nhờ vậy box nhầm chỉ lóe lên một frame không thành xe.</li>
+      </ol>
+
+      <h3>3. Bảng tham số tracker</h3>
+      <table>
+        <tr><th>Tham số</th><th>Mặc định</th><th>Ý nghĩa</th><th>Tăng lên thì</th></tr>
+        <tr><td><code>track_high_thresh</code></td><td>0.25</td><td>Ranh giới giữa box cao và box thấp</td><td>Ít box vào vòng 1 hơn</td></tr>
+        <tr><td><code>track_low_thresh</code></td><td>0.1</td><td>Box thấp hơn mức này bị bỏ hẳn</td><td>Vòng 2 có ít box hơn để cứu xe bị che</td></tr>
+        <tr><td><code>new_track_thresh</code></td><td>0.25</td><td>Conf tối thiểu để tạo xe mới</td><td>Ít xe giả, nhưng xe mờ chậm có ID</td></tr>
+        <tr><td><code>track_buffer</code></td><td>30</td><td>Số <b>frame</b> giữ xe mất dấu</td><td>Ít đứt ID, dễ nhận nhầm ID cũ</td></tr>
+        <tr><td><code>match_thresh</code></td><td>0.8</td><td>Chi phí ghép tối đa ở vòng 1</td><td>Dễ ghép hơn, kể cả ghép nhầm</td></tr>
+        <tr><td><code>fuse_score</code></td><td>true</td><td>Nhân IoU với conf khi tính chi phí</td><td>(bật / tắt)</td></tr>
+      </table>
+      <p><b>Ví dụ chi phí ở vòng 1</b> (khi bật <code>fuse_score</code>):</p>
+      <table>
+        <tr><th>IoU</th><th>conf</th><th>Chi phí = 1 − IoU × conf</th><th>So với 0.8</th></tr>
+        <tr><td>0.5</td><td>0.6</td><td>1 − 0.30 = 0.70</td><td>≤ 0.8, <b>ghép</b></td></tr>
+        <tr><td>0.3</td><td>0.5</td><td>1 − 0.15 = 0.85</td><td>&gt; 0.8, <b>không ghép</b></td></tr>
+        <tr><td>0.3</td><td>0.9</td><td>1 − 0.27 = 0.73</td><td>≤ 0.8, <b>ghép</b></td></tr>
+      </table>
+      <p>Hai dòng cuối có cùng IoU 0.3, nhưng box conf cao được ghép còn box conf thấp thì không. <code>fuse_score</code> cho box "chắc chắn" được ưu tiên.</p>
+
+      <h3>4. Cái bẫy <code>conf</code></h3>
+      <div class="key"><code>model.conf</code> phải <b>không lớn hơn</b> <code>track_low_thresh</code>. Lý do là YOLO lọc box <b>trước</b> khi ByteTrack nhận được.
+        <ul>
+          <li><code>conf = 0.1</code>: YOLO đưa cho ByteTrack mọi box từ 0.1. Vòng 2 có box 0.1–0.25 để cứu xe bị che.</li>
+          <li><code>conf = 0.3</code>: YOLO đã bỏ mọi box dưới 0.3. Nhóm thấp (0.1–0.25) trống rỗng, nên vòng 2 không còn tác dụng. Box 0.25–0.3 cũng mất luôn.</li>
+        </ul>
+        Đặt sai như vậy chương trình vẫn chạy, không báo lỗi gì, chỉ là đứt ID nhiều hơn. Vì thế <code>config.py</code> chủ động chặn: <code>Khóa 'model.conf' (0.3) không được lớn hơn 'tracker.track_low_thresh' (0.1)…</code></div>
+
+      <h3>5. ByteTrack không xét loại xe</h3>
+      <p>ByteTrack ghép box chỉ dựa vào vị trí và conf, <b>không</b> quan tâm box đó là <code>car</code> hay <code>truck</code>. Một ID có thể mang loại <code>car</code> ở frame này và <code>truck</code> ở frame sau. Đây là điều tốt cho việc giữ ID (YOLO đổi ý về loại thì ID không bị đứt), nhưng phải có cách chốt loại khi đếm. Phase 6 làm việc đó.</p>
+
+      <h3>6. Đánh giá tracker khi chưa có đáp án</h3>
+      <p>Video thật không có nhãn "xe này là ID mấy", nên lab đo gián tiếp:</p>
+      <table>
+        <tr><th>Số liệu</th><th>Cách đọc</th></tr>
+        <tr><td>Số ID đã tạo</td><td>Càng gần số xe thật càng tốt. Nhiều hơn hẳn thì ID bị đứt.</td></tr>
+        <tr><td>Độ dài trung vị của track</td><td>Xe đi qua hình mất khoảng bao nhiêu frame thì track nên dài cỡ đó.</td></tr>
+        <tr><td>Số track ngắn hơn 10 frame</td><td>Nhiều track ngắn thường là dấu hiệu ID bị đứt hoặc có box nhầm.</td></tr>
+      </table>
+      <p>Lab <code>--step trails</code> vẽ mỗi ID một màu kèm đuôi 30 frame. Xe đang đi mà đổi màu là đổi ID. Ghi lại số frame của những chỗ này để dùng cho phân tích lỗi ở phase 9.</p>
+      <div class="note"><b>ID lớn nhất không phải số xe.</b> ID lớn nhất là 87 không có nghĩa là có 87 xe. Mỗi lần đứt ID, mỗi box nhầm thành track cũng tốn một số ID. Đây chính là lý do dự án đếm <b>lượt qua vạch</b> (phase 5) thay vì đếm số ID.</div>
+      <p><b>Lựa chọn khác:</b> đổi <code>tracker.type: botsort</code> để dùng BoT-SORT. Tracker này bù chuyển động của camera và có thể dùng thêm đặc trưng hình ảnh của xe. Camera cố định thì ByteTrack thường là đủ.</p>
+
+      <div class="remember"><b>Ghi nhớ cho vấn đáp</b>
+        <ul>
+          <li><code>model.track(frame, persist=True)</code>: YOLO tìm box, ByteTrack gán ID, <code>persist</code> giữ trạng thái giữa các frame.</li>
+          <li>Vòng 1 dùng chi phí 1 − IoU × conf ≤ 0.8. Vòng 2 dùng box conf thấp, chỉ để nối track có sẵn.</li>
+          <li><code>model.conf</code> phải ≤ <code>track_low_thresh</code>, nếu không vòng 2 vô tác dụng.</li>
+          <li>ByteTrack không xét loại xe, nên một ID có thể đổi loại. Phase 6 xử lý.</li>
+        </ul>
+      </div>
+      <details><summary>Tự kiểm tra</summary>
+        <ol class="qa">
+          <li>Vì sao conf để thấp tận 0.1 mà không sinh nhiều xe giả? <span class="a">Vì box dưới <code>new_track_thresh</code> chỉ được nối vào track có sẵn, không tạo ID mới. Xe mới còn phải được thấy ở 2 frame liên tiếp.</span></li>
+          <li>Video 60 FPS muốn giữ xe mất dấu 1 giây thì đặt <code>track_buffer</code> bao nhiêu? <span class="a">60.</span></li>
+          <li>ID lớn nhất là 87 thì có phải có 87 xe không? <span class="a">Không. Đứt ID và box nhầm cũng tốn ID. Vì vậy phải đếm lượt qua vạch thay vì đếm ID.</span></li>
+          <li>IoU 0.4, conf 0.4 thì có được ghép ở vòng 1 không? <span class="a">Chi phí = 1 − 0.16 = 0.84 &gt; 0.8, không được ghép.</span></li>
+        </ol>
+      </details>
+      <label class="donebox"><input type="checkbox" data-done="4"> Tôi đã hiểu và chạy xong phase 4</label>
+    </div>
+    <div class="card run">
+      <h3>▶ Chạy thử</h3>
+      <div class="cmd">python -m labs.p4_bytetrack --step trails --video data/clip_thu.mp4 --config config/clip_thu.yaml</div>
+      <p class="expect">Mỗi ID một màu, có đuôi 30 frame. Xem <code>outputs\labs\p4_trails.mp4</code> và ghi lại chỗ xe <b>đổi màu</b> (đổi ID).</p>
+      <div class="cmd">python -m labs.p4_bytetrack --step conf_trap --video data/clip_thu.mp4 --config config/clip_thu.yaml</div>
+      <p class="expect">So conf 0.1 với 0.3 qua số ID, độ dài track và số track ngắn. Với conf 0.3, YOLO đã bỏ các box mà vòng 2 của ByteTrack cần, nên xe bị che dễ mất ID hơn.</p>
+      <div class="cmd">python -m labs.p4_bytetrack --step buffer --video data/clip_thu.mp4 --config config/clip_thu.yaml</div>
+      <p class="expect">So <code>track_buffer</code> = 10, 30, 60.</p>
+      <h3>💥 Thử phá</h3>
+      <div class="cmd">python -m labs.p4_bytetrack --step trails --video data/clip_thu.mp4 --config config/clip_thu.yaml --no-persist
+python -m labs.p4_bytetrack --step trails --video data/clip_thu.mp4 --config config/clip_thu.yaml --no-agnostic</div>
+      <p class="expect">Bỏ <code>persist</code>: ID thay đổi liên tục. Tắt agnostic: tìm xe mang hai ID cùng lúc.</p>
+      <h3>✔ Test</h3>
+      <div class="cmd">python -m pytest tests/test_detector_tracker.py -q</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 5 ============ -->
+<section id="p5">
+  <h2><span class="num">5</span> Đếm xe qua vạch</h2>
+  <div class="badges"><span class="badge noyolo">Không cần YOLO</span><span class="badge">SV2</span><span class="badge">Sản phẩm: src/counter.py, tools/pick_line.py</span><span class="badge">Quan trọng nhất</span></div>
+  <div class="grid">
+    <div class="card explain">
+      <div class="problem"><b>Vấn đề:</b> đã có xe kèm ID ở mỗi frame. Khi nào thì tính là <b>một lượt</b> xe qua vạch, và xe đi <b>chiều nào</b>? Đây là thuật toán nhóm tự viết và là phần đặc thù của đề tài, nên cần nắm chắc nhất.</div>
+
+      <h3>1. Vì sao đếm lượt qua vạch mà không đếm số ID</h3>
+      <ul>
+        <li>Số ID luôn lớn hơn số xe: mỗi lần đứt ID hoặc có box nhầm là tốn thêm một ID (phase 4).</li>
+        <li>Không phải xe nào trong hình cũng cần đếm. Xe đỗ bên đường, xe chỉ lướt qua góc hình thì không đi qua mặt cắt của con đường.</li>
+        <li>Vạch cho biết luôn <b>chiều đi</b>: hướng vào hay hướng ra.</li>
+      </ul>
+      <p>Vạch đếm là một <b>đoạn thẳng AB</b> do người dùng chọn bằng chuột (<code>tools/pick_line.py</code>), đặt ngang qua mặt đường.</p>
+
+      <h3>2. Điểm đại diện của xe</h3>
+      <p>Mỗi xe được đại diện bằng <b>một điểm</b>: điểm giữa cạnh đáy của box.</p>
+      <pre class="formula">P = ((x1 + x2) / 2,  y2)</pre>
+      <p>Vì sao không dùng tâm box? Camera thường nhìn chéo xuống đường. Đáy box là chỗ bánh xe chạm mặt đường, nên là vị trí thật của xe trên mặt đường. Còn tâm box phụ thuộc chiều cao của xe: xe buýt cao 300 px và xe máy cao 80 px đứng cùng một chỗ trên đường có đáy box ngang nhau, nhưng tâm box lệch nhau 110 px. Dùng tâm thì xe buýt bị coi là "qua vạch" sớm hơn xe máy dù đứng cùng chỗ.</p>
+
+      <h3>3. Xe ở bên nào của vạch: khoảng cách có dấu</h3>
+      <pre class="formula">s = (Bx − Ax)(Py − Ay) − (By − Ay)(Px − Ax)      <span class="c">tích có hướng của AB và AP</span>
+d = s / |AB|                                      <span class="c">khoảng cách có dấu từ P đến đường AB, đơn vị pixel</span></pre>
+      <p><b>|d|</b> là khoảng cách từ P đến đường thẳng AB. <b>Dấu của d</b> cho biết P nằm bên nào. Ví dụ A = (0, 100), B = (200, 100), tức vạch nằm ngang ở y = 100:</p>
+      <table>
+        <tr><th>P</th><th>s</th><th>d</th><th>Vị trí</th></tr>
+        <tr><td>(100, 80)</td><td>200 × (80 − 100) − 0 = −4000</td><td><b>−20</b></td><td>phía trên vạch 20 px</td></tr>
+        <tr><td>(100, 120)</td><td>200 × (120 − 100) − 0 = +4000</td><td><b>+20</b></td><td>phía dưới vạch 20 px</td></tr>
+        <tr><td>(100, 100)</td><td>0</td><td>0</td><td>nằm trên vạch</td></tr>
+      </table>
+      <p>Vì trục y hướng xuống (phase 0), phía <b>dưới</b> vạch có dấu dương. Dấu đổi từ − sang + nghĩa là xe đi từ trên xuống. Đổi chỗ A và B thì mọi dấu đảo ngược.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 540 250" role="img" aria-label="Vạch đếm, vùng đệm và quỹ đạo xe">
+          <rect x="30" y="20" width="480" height="210" fill="#f6f7f9" stroke="#d5dae3"/>
+          <rect x="70" y="111" width="360" height="28" fill="#c2410c" fill-opacity=".14"/>
+          <line x1="70" y1="125" x2="430" y2="125" stroke="#c2410c" stroke-width="3"/>
+          <circle cx="70" cy="125" r="5" fill="#c2410c"/><text x="52" y="120" font-size="13" fill="#c2410c" font-weight="600">A</text>
+          <circle cx="430" cy="125" r="5" fill="#c2410c"/><text x="438" y="120" font-size="13" fill="#c2410c" font-weight="600">B</text>
+          <text x="440" y="146" font-size="11" fill="#c2410c">vùng đệm</text>
+          <text x="40" y="44" font-size="12" fill="#5d6779">d &lt; 0 (phía trên)</text>
+          <text x="40" y="222" font-size="12" fill="#5d6779">d &gt; 0 (phía dưới)</text>
+          <polyline points="200,45 207,118 203,130 199,116 205,134 210,190" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <circle cx="200" cy="45" r="5" fill="#2563eb"/><text x="210" y="49" font-size="11">−20: bên trên</text>
+          <circle cx="207" cy="118" r="4" fill="#fff" stroke="#2563eb" stroke-width="1.5"/>
+          <circle cx="203" cy="130" r="4" fill="#fff" stroke="#2563eb" stroke-width="1.5"/>
+          <circle cx="199" cy="116" r="4" fill="#fff" stroke="#2563eb" stroke-width="1.5"/>
+          <circle cx="205" cy="134" r="4" fill="#fff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="186" y="88" font-size="11" fill="#5d6779" text-anchor="end">4 điểm rỗng nằm trong</text><text x="186" y="102" font-size="11" fill="#5d6779" text-anchor="end">vùng đệm: bỏ qua</text>
+          <circle cx="210" cy="190" r="7" fill="#15803d"/><text x="222" y="194" font-size="11" fill="#15803d" font-weight="600">+20: sang hẳn bên dưới → ĐẾM 1 lượt</text>
+          <polyline points="490,60 490,190" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <circle cx="490" cy="60" r="4" fill="#7c3aed"/><circle cx="490" cy="190" r="4" fill="#7c3aed"/>
+          <text x="480" y="58" font-size="11" fill="#7c3aed" text-anchor="end">ngoài đoạn AB:</text>
+          <text x="480" y="72" font-size="11" fill="#7c3aed" text-anchor="end">đổi dấu nhưng</text>
+          <text x="480" y="86" font-size="11" fill="#7c3aed" text-anchor="end">KHÔNG đếm</text>
+        </svg>
+        <figcaption>Quỹ đạo xanh là ca kiểm thử "y = 80, 97, 103, 98, 104, 120" (vạch ở y = 100, vùng đệm 5 px). Quỹ đạo tím đổi dấu nhưng đi ngoài hai đầu vạch.</figcaption>
+      </figure>
+
+      <h3>4. Ba lớp chống đếm sai</h3>
+      <p><b>Lớp 1: phải cắt đoạn AB, không chỉ đường thẳng chứa AB.</b> Dấu của d chỉ cho biết P ở bên nào của <i>đường thẳng</i> kéo dài vô hạn. Xe đi từ (250, 80) đến (250, 120) cũng đổi dấu, nhưng x = 250 nằm ngoài vạch (vạch chỉ từ x = 0 đến 200), nên không được đếm. Hàm <code>segments_intersect(P_cũ, P_mới, A, B)</code> kiểm tra đoạn đường xe vừa đi có cắt đoạn AB không: P_cũ và P_mới phải ở hai bên AB, <b>và</b> A, B phải ở hai bên đường đi của xe.</p>
+      <p><b>Lớp 2: vùng đệm.</b> Box luôn rung vài pixel giữa các frame, kể cả khi xe đứng yên. Xe dừng ngay trên vạch thì d dao động quanh 0 và đổi dấu liên tục. Quy tắc: khi <b>|d| ≤ <code>buffer</code></b>, coi như chưa biết xe ở bên nào, giữ nguyên trạng thái cũ. <code>buffer: 0.01</code> theo chiều cao ảnh, tức 7.2 px ở video 720p. Box rung ±4 px không vượt ra khỏi vùng đệm.</p>
+      <p><b>Lớp 3: mỗi ID chỉ đếm một lần.</b> Xe đã qua vạch nhưng box dao động mạnh hơn vùng đệm (xe to, box nhảy) có thể làm dấu đổi lại. Mỗi ID có cờ <code>counted</code>, đã đếm rồi thì không đếm nữa.</p>
+
+      <h3>5. Thuật toán đầy đủ – <code>src/counter.py</code></h3>
+      <p>Với mỗi ID, bộ đếm nhớ 3 thứ: bên đã xác nhận gần nhất (<code>side</code>: −1 hoặc +1), điểm P lúc xác nhận (<code>point</code>), và đã đếm chưa (<code>counted</code>).</p>
+      <pre class="code">def _crosses(self, track):
+    point = bottom_center(track.box)
+    distance = signed_distance(point, self.a, self.b)
+    if abs(distance) &lt;= self.buffer:
+        return False                          <span class="c"># trong vùng đệm: chưa chắc, giữ trạng thái cũ</span>
+    side = 1 if distance &gt; 0 else -1
+    state = self._states.get(track.track_id)
+    if state is None:                         <span class="c"># lần đầu thấy ID này: chỉ ghi nhớ</span>
+        self._states[track.track_id] = _State(side, point)
+        return False
+    crossed = (not state.counted                              <span class="c"># chưa đếm</span>
+               and side != state.side                         <span class="c"># đã đổi bên</span>
+               and segments_intersect(state.point, point, self.a, self.b))  <span class="c"># cắt đoạn AB</span>
+    state.side, state.point = side, point
+    state.counted = state.counted or crossed
+    return crossed</pre>
+      <p>Chạy tay ca kiểm thử trong hình trên: vạch y = 100, vùng đệm 5 px, P đi qua y = 80, 97, 103, 98, 104, 120:</p>
+      <table>
+        <tr><th>y</th><th>d</th><th>|d| ≤ 5?</th><th>Xử lý</th><th>Đếm</th></tr>
+        <tr><td>80</td><td>−20</td><td>không</td><td>Lần đầu thấy ID: ghi side = −1</td><td>0</td></tr>
+        <tr><td>97</td><td>−3</td><td>có</td><td>Bỏ qua</td><td>0</td></tr>
+        <tr><td>103</td><td>+3</td><td>có</td><td>Bỏ qua (không có vùng đệm thì đã đếm nhầm ở đây)</td><td>0</td></tr>
+        <tr><td>98</td><td>−2</td><td>có</td><td>Bỏ qua</td><td>0</td></tr>
+        <tr><td>104</td><td>+4</td><td>có</td><td>Bỏ qua</td><td>0</td></tr>
+        <tr><td>120</td><td>+20</td><td>không</td><td>side đổi −1 → +1, đoạn (100,80)→(100,120) cắt AB, chưa đếm</td><td><b>1</b></td></tr>
+      </table>
+      <p><b>Chiều đi.</b> Bên mới là +1 nghĩa là xe đi từ phía âm sang phía dương. <code>positive_direction: in</code> quy định chiều này gọi là <code>in</code>, chiều ngược lại là <code>out</code>. Trên video kết quả, mũi tên ở giữa vạch chỉ chiều <code>in</code>.</p>
+      <p><b>Đổi tỷ lệ ra pixel trước khi tính.</b> Vạch lưu theo tỷ lệ 0–1, nhưng 1 đơn vị theo chiều ngang là 1280 px còn theo chiều dọc chỉ 720 px. Tính khoảng cách trên tọa độ tỷ lệ thì sai với vạch chéo, nên <code>LineCounter</code> đổi A, B và <code>buffer</code> ra pixel ngay khi khởi tạo.</p>
+      <p><b>Lượt được ghi ở frame nào?</b> Ở frame đầu tiên P ra khỏi vùng đệm ở bên kia, tức muộn hơn lúc bánh xe chạm vạch một chút. Xe đi 6 px/frame, vùng đệm 7.2 px thì trễ khoảng 1–2 frame (dưới 0.1 giây), nhỏ hơn nhiều so với ngưỡng ghép 1 giây ở phase 8.</p>
+
+      <h3>6. Kết quả lab</h3>
+      <table>
+        <tr><th>Thử nghiệm</th><th>Đáp án</th><th>Kết quả</th></tr>
+        <tr><td><code>naive</code>: xe dừng trên vạch, chưa có vùng đệm, ID đếm nhiều lần</td><td>1</td><td><b>49 lượt</b></td></tr>
+        <tr><td><code>buffer</code>: bộ đếm hoàn chỉnh, cùng cảnh</td><td>1</td><td>1 lượt</td></tr>
+        <tr><td>Xe tiến sát vạch, vượt 1 px rồi lùi lại</td><td>0</td><td>0 lượt</td></tr>
+        <tr><td><code>simple</code>: 6 xe</td><td>in 4, out 2</td><td>in 4, out 2</td></tr>
+      </table>
+      <p><b>Khi tracker làm sai</b> (<code>--step id_errors</code>), bộ đếm đúng vẫn cho kết quả sai:</p>
+      <table>
+        <tr><th>Tình huống</th><th>Đáp án</th><th>Đếm được</th><th>Vì sao</th></tr>
+        <tr><td>ID đổi ngay trên vạch</td><td>1</td><td><b>0</b>, đếm sót</td><td>ID cũ chưa sang hẳn đã biến mất. ID mới xuất hiện lần đầu khi đã ở bên kia, nên chỉ được "ghi nhớ" chứ không đếm.</td></tr>
+        <tr><td>ID đổi sau khi đếm, box rung ngược qua vạch</td><td>1</td><td><b>2</b>, đếm trùng</td><td>ID mới chưa có cờ <code>counted</code>, rung ngược qua vạch là được đếm thêm một lượt chiều ngược lại.</td></tr>
+      </table>
+      <p>Đây là lý do khi phân tích lỗi ở phase 9 phải xem cả ID có ổn định không, chứ không chỉ xem bộ đếm.</p>
+
+      <h3>7. Đặt vạch ở đâu – <code>tools/pick_line.py</code></h3>
+      <ul>
+        <li><b>Xa mép hình.</b> Xe vừa xuất hiện ở mép đã ở bên kia vạch thì không có lần "ghi nhớ" bên cũ, nên không bao giờ được đếm.</li>
+        <li>Ở chỗ <b>xe rõ, ít che nhau</b>, để ID ổn định khi đi qua vạch.</li>
+        <li><b>Gần vuông góc</b> với hướng xe chạy, và <b>đủ dài</b> phủ hết các làn cần đếm.</li>
+      </ul>
+      <p>Trong công cụ: click điểm A rồi điểm B. Phím <b>F</b> đảo chiều <code>in</code>, <b>R</b> chọn lại, <b>S</b> hoặc Enter để lưu tọa độ 0–1 vào config.</p>
+      <div class="note"><b>Giới hạn đã chấp nhận:</b> xe quay đầu đi ngược lại qua vạch chỉ được tính lượt đầu. Xe chỉ được thấy lần đầu khi đã ở bên kia vạch (vạch quá gần mép hình, hoặc xe bị che suốt lúc qua vạch rồi được cấp ID mới) thì không được đếm. Cần ghi vào phần giới hạn của báo cáo.</div>
+
+      <div class="remember"><b>Ghi nhớ cho vấn đáp</b>
+        <ul>
+          <li>Điểm đại diện là giữa cạnh đáy box, vì đó là chỗ xe chạm mặt đường.</li>
+          <li>Dấu của tích có hướng cho biết xe ở bên nào. Đổi dấu và đường đi cắt đoạn AB thì là qua vạch.</li>
+          <li>Vùng đệm chống box rung. Quy tắc một lần chống đếm lại.</li>
+          <li>Bộ đếm đúng vẫn sai nếu ID sai: đổi ID trên vạch gây đếm sót, đổi ID rồi rung ngược gây đếm trùng.</li>
+        </ul>
+      </div>
+      <details><summary>Tự kiểm tra</summary>
+        <ol class="qa">
+          <li>Vì sao cần cả vùng đệm lẫn quy tắc mỗi ID đếm một lần? <span class="a">Vùng đệm chống đếm do box rung khi xe chưa thật sự qua vạch. Quy tắc một lần chống đếm lại khi xe đã qua nhưng dao động mạnh hơn vùng đệm.</span></li>
+          <li>Xe quay đầu đi ngược lại qua vạch được đếm thế nào? <span class="a">Chỉ tính lượt đầu. Đây là giới hạn đã chấp nhận, cần ghi vào báo cáo.</span></li>
+          <li>Nên đặt vạch ở đâu trong hình? <span class="a">Xa mép hình, ở chỗ xe rõ, ít che nhau, và gần vuông góc với hướng xe chạy.</span></li>
+          <li>A = (0, 100), B = (200, 100), P = (50, 130). Tính d. <span class="a">s = 200 × 30 − 0 = 6000, |AB| = 200, d = +30: phía dưới vạch 30 px.</span></li>
+        </ol>
+      </details>
+      <label class="donebox"><input type="checkbox" data-done="5"> Tôi đã hiểu và chạy xong phase 5</label>
+    </div>
+    <div class="card run">
+      <h3>▶ Chạy thử</h3>
+      <div class="cmd">python -m labs.p5_counting --step side</div>
+      <p class="expect">Tô màu hai phía của một vạch chéo theo dấu của <code>d</code>.</p>
+      <div class="cmd">python -m labs.p5_counting --step naive</div>
+      <p class="expect">Cảnh <code>stop_on_line</code>, chưa có vùng đệm: một xe dừng trên vạch bị <b>đếm nhiều lượt</b>.</p>
+      <div class="cmd">python -m labs.p5_counting --step buffer</div>
+      <p class="expect">So đếm thô với bộ đếm hoàn chỉnh (có vùng đệm và quy tắc một lần): bộ đếm ra đúng <b>1</b> lượt. Thêm ca xe tiến sát vạch rồi lùi lại: đúng là <b>0</b> lượt.</p>
+      <div class="cmd">python -m labs.p5_counting --step simple</div>
+      <p class="expect">Cảnh <code>simple</code>: đếm đúng theo từng chiều.</p>
+      <div class="cmd">python -m labs.p5_counting --step id_errors</div>
+      <p class="expect">Cố ý làm sai ID để thấy đếm sót và đếm trùng.</p>
+      <h3>💥 Thử phá</h3>
+      <div class="cmd">python -m labs.p5_counting --step buffer --buffer 0
+python -m labs.p5_counting --step simple --buffer 0.2 --line-y 0.3
+python -m labs.p5_counting --step simple --line-y 0.02</div>
+      <p class="expect">Buffer 0: đếm nhầm xe chưa qua vạch. Buffer quá lớn: xe đi hết hình mà chưa ra khỏi vùng đệm. Vạch sát mép: xe vừa xuất hiện đã ở bên kia vạch nên bị đếm sót.</p>
+      <h3>🖱 Chọn vạch cho video thật</h3>
+      <div class="cmd">python tools/pick_line.py --config config/clip_thu.yaml</div>
+      <p class="expect">Click điểm A rồi điểm B. Tọa độ 0–1 được lưu vào config.</p>
+      <h3>✔ Test</h3>
+      <div class="cmd">python -m pytest tests/test_counter.py tests/test_pick_line.py -q</div>
+      <figure><img src="../phases/phase_5_line_crossing/ket_qua/p5_naive.png" alt=""><figcaption>Bộ đếm chưa có vùng đệm đếm một xe nhiều lần (p5_naive.png)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 6 ============ -->
+<section id="p6">
+  <h2><span class="num">6</span> Chốt loại xe bằng bỏ phiếu</h2>
+  <div class="badges"><span class="badge noyolo">Không cần YOLO</span><span class="badge">SV2</span><span class="badge">Sản phẩm: ClassVoter trong src/counter.py</span></div>
+  <div class="grid">
+    <div class="card explain">
+      <div class="problem"><b>Vấn đề:</b> cùng một xe (cùng ID), frame này YOLO bảo <code>car</code>, frame sau bảo <code>truck</code>. Khi xe qua vạch, ghi loại nào vào kết quả?</div>
+
+      <h3>1. Vì sao loại xe "nhảy" giữa các frame</h3>
+      <ul>
+        <li><b>Loại xe giống nhau</b>: xe bán tải, SUV, xe van nằm giữa <code>car</code> và <code>truck</code>. Điểm của hai loại gần bằng nhau nên chỉ cần ảnh thay đổi chút là loại thắng đổi.</li>
+        <li><b>Góc nhìn đổi</b>: xe ở xa nhìn thấy mặt trước, lại gần nhìn thấy nóc và thân.</li>
+        <li><b>Bị che, bị mờ</b>, hoặc xe quá nhỏ ở xa.</li>
+        <li>ByteTrack không xét loại khi ghép (phase 4), nên ID vẫn giữ nguyên trong khi loại thay đổi.</li>
+      </ul>
+
+      <h3>2. Ba cách chốt loại</h3>
+      <table>
+        <tr><th>Cách</th><th>Làm thế nào</th><th>Nhược điểm</th></tr>
+        <tr><td>Lấy loại ở frame qua vạch</td><td>Dùng đúng một lần đoán</td><td>Gặp đúng frame đoán sai là ghi sai</td></tr>
+        <tr><td>Đếm phiếu</td><td>Mỗi frame một phiếu, loại nhiều phiếu nhất thắng</td><td>Frame mờ, conf thấp có tiếng nói ngang frame rõ</td></tr>
+        <tr><td><b>Cộng conf</b> (dự án dùng)</td><td>Cộng conf của mọi frame theo từng loại, loại có tổng cao nhất thắng</td><td>Vẫn sai nếu đa số frame đoán sai</td></tr>
+      </table>
+      <p>Ví dụ một xe có 4 frame tính đến lúc qua vạch:</p>
+      <table>
+        <tr><th>Frame</th><th>Loại</th><th>Conf</th></tr>
+        <tr><td>1</td><td>car</td><td>0.50</td></tr>
+        <tr><td>2</td><td>car</td><td>0.55</td></tr>
+        <tr><td>3</td><td>car</td><td>0.60</td></tr>
+        <tr><td>4 (qua vạch)</td><td>truck</td><td>0.90</td></tr>
+      </table>
+      <ul>
+        <li>Lấy loại ở frame qua vạch: <code>truck</code>.</li>
+        <li>Cộng conf: car = 0.50 + 0.55 + 0.60 = 1.65, truck = 0.90, nên ghi <b><code>car</code></b>.</li>
+      </ul>
+      <p><b>Khi nào cộng conf khác đếm phiếu?</b> Khi frame đoán sai có conf thấp. Ví dụ 5 frame: truck 0.90, truck 0.85, car 0.30, car 0.30, car 0.30.</p>
+      <ul>
+        <li>Đếm phiếu: car 3 phiếu, truck 2 phiếu, nên ra <code>car</code>.</li>
+        <li>Cộng conf: truck = 1.75, car = 0.90, nên ra <code>truck</code>. Hai frame rõ ràng được tin hơn ba frame mù mờ.</li>
+      </ul>
+
+      <h3>3. Code – lớp <code>ClassVoter</code> trong <code>src/counter.py</code></h3>
+      <pre class="code">class ClassVoter:
+    def __init__(self):
+        self._scores = {}       <span class="c"># track_id -&gt; {loại: tổng conf}</span>
+
+    def add(self, track_id, cls, conf):
+        scores = self._scores.setdefault(track_id, {})
+        scores[cls] = scores.pop(cls, 0.0) + conf   <span class="c"># lấy ra rồi thêm lại: loại vừa thấy đứng cuối</span>
+
+    def result(self, track_id):
+        scores = self._scores[track_id]
+        best = max(scores.values())
+        return [c for c, s in scores.items() if math.isclose(s, best)][-1]</pre>
+      <ul>
+        <li>Mỗi ID có bảng điểm riêng, nên phiếu của hai xe đi cạnh nhau không lẫn vào nhau.</li>
+        <li><b>Bằng điểm</b> thì chọn loại thấy <b>gần nhất</b>. Dict trong Python giữ thứ tự thêm vào, và mẹo "lấy ra rồi thêm lại" đẩy loại vừa thấy xuống cuối, nên <code>[-1]</code> là loại gần nhất.</li>
+        <li><code>math.isclose</code> thay cho <code>==</code> vì cộng số thực có sai số: trong máy tính, 0.1 + 0.2 không đúng bằng 0.3.</li>
+      </ul>
+
+      <h3>4. Ba quy định khi nối vào bộ đếm</h3>
+      <ol>
+        <li><b>Cộng phiếu trước, xét vạch sau.</b> Trong <code>LineCounter.update</code>, mỗi track được <code>add</code> vào bộ bỏ phiếu rồi mới kiểm tra qua vạch, để phiếu của chính frame qua vạch cũng được tính.</li>
+        <li><b>Chốt lúc qua vạch, không đổi nữa.</b> Xe đi tiếp và YOLO đổi ý thì lượt đã ghi vẫn giữ loại cũ. Nhờ vậy số trên video luôn khớp với <code>events.csv</code>.</li>
+        <li><b>Bỏ phiếu chỉ đổi loại, không đổi số lượt.</b> Bật hay tắt <code>voting</code> thì các lượt đếm (ID, frame, chiều) giống hệt nhau. Phase 9 dùng điều này để kiểm tra code: bản B và C phải có cùng số lượt.</li>
+      </ol>
+
+      <h3>5. Bỏ phiếu giúp được bao nhiêu – kết quả lab</h3>
+      <p>Lab mô phỏng 1000 xe, mỗi xe 30 frame, mỗi frame YOLO đoán nhầm <code>car</code> thành <code>truck</code> với một tỷ lệ cho trước.</p>
+      <table class="num">
+        <tr><th>Tỷ lệ nhầm mỗi frame</th><th>10%</th><th>30%</th><th>40%</th><th>50%</th><th>60%</th></tr>
+        <tr><td>Tắt bỏ phiếu</td><td>90.4%</td><td>71.2%</td><td>60.8%</td><td>51.1%</td><td>39.3%</td></tr>
+        <tr><td>Bật bỏ phiếu</td><td><b>100%</b></td><td><b>98.9%</b></td><td><b>87.9%</b></td><td>49.9%</td><td><b>13.9%</b></td></tr>
+      </table>
+      <ul>
+        <li>Khi nhầm <b>dưới 50%</b>: bỏ phiếu gần như luôn đúng. Nhầm 30% thì trung bình 9 frame sai và 21 frame đúng, phe đúng thắng áp đảo.</li>
+        <li>Khi nhầm <b>trên 50%</b>: bỏ phiếu còn <b>tệ hơn</b> không bỏ phiếu. Phe sai chiếm đa số nên thắng gần như chắc chắn.</li>
+      </ul>
+      <p><b>Video thật thì khác: lỗi đi theo cụm.</b> Các frame liền nhau gần như giống hệt nhau, nên YOLO sai ở frame này thì thường sai luôn ở 10 frame sau. Lab <code>--correlated</code> mô phỏng điều này:</p>
+      <table class="num">
+        <tr><th>Tỷ lệ nhầm mỗi frame</th><th>10%</th><th>20%</th><th>30%</th></tr>
+        <tr><td>Tắt bỏ phiếu, lỗi theo cụm</td><td>88.9%</td><td>79.6%</td><td>70.4%</td></tr>
+        <tr><td>Bật, lỗi ngẫu nhiên từng frame</td><td>100%</td><td>100%</td><td>98.9%</td></tr>
+        <tr><td>Bật, lỗi theo cụm</td><td>94.0%</td><td>85.6%</td><td>76.0%</td></tr>
+      </table>
+      <p>Vẫn có lợi, nhưng ít hơn hẳn. 30 frame mà lỗi theo cụm khoảng 10 frame thì thực chất chỉ có khoảng 3 "lần đoán" độc lập. Báo cáo nên trình bày cả hai đồ thị để không nói quá tác dụng của bỏ phiếu.</p>
+
+      <div class="remember"><b>Ghi nhớ cho vấn đáp</b>
+        <ul>
+          <li>Cộng conf theo từng loại trên mọi frame của ID, loại có tổng cao nhất thắng. Bằng điểm thì lấy loại gần nhất.</li>
+          <li>Chốt lúc qua vạch, không đổi nữa. Bỏ phiếu không làm thay đổi số lượt đếm.</li>
+          <li>Chỉ sửa được lỗi thỉnh thoảng. YOLO sai ở đa số frame thì bỏ phiếu cũng sai, thậm chí tệ hơn.</li>
+          <li>Trên video thật lỗi đi theo cụm, nên tác dụng nhỏ hơn mô phỏng ngẫu nhiên.</li>
+        </ul>
+      </div>
+      <details><summary>Tự kiểm tra</summary>
+        <ol class="qa">
+          <li>Vì sao cộng conf thay vì đếm phiếu? <span class="a">Để frame rõ, conf cao có tiếng nói lớn hơn frame mờ, conf thấp.</span></li>
+          <li>Một xe buýt bị đoán là <code>truck</code> ở 80% số frame. Bỏ phiếu có cứu được không? <span class="a">Không. Phe sai chiếm đa số nên thắng. Cần mô hình tốt hơn, ảnh lớn hơn hoặc góc quay rõ hơn.</span></li>
+          <li>Bỏ phiếu có làm chương trình chậm đi đáng kể không? <span class="a">Không. Mỗi track mỗi frame chỉ thêm một phép cộng, rất nhỏ so với thời gian chạy YOLO.</span></li>
+          <li>Frame: car 0.4, truck 0.4. Ghi loại nào? <span class="a">Bằng điểm nên chọn loại thấy gần nhất: <code>truck</code>.</span></li>
+        </ol>
+      </details>
+      <label class="donebox"><input type="checkbox" data-done="6"> Tôi đã hiểu và chạy xong phase 6</label>
+    </div>
+    <div class="card run">
+      <h3>▶ Chạy thử</h3>
+      <div class="cmd">python -m labs.p6_voting</div>
+      <p class="expect">Mô phỏng 1000 xe, mỗi xe 30 frame, tỷ lệ nhầm từ 0% đến 70%. Tắt bỏ phiếu: độ đúng giảm đều. Bật: giữ gần <b>100%</b> khá lâu rồi rơi mạnh quanh mức nhầm 50%.</p>
+      <div class="cmd">python -m labs.p6_voting --correlated</div>
+      <p class="expect">Lỗi kéo dài nhiều frame liền nhau: bỏ phiếu vẫn giúp nhưng ít hơn.</p>
+      <h3>💥 Thử phá</h3>
+      <div class="cmd">python -m labs.p6_voting --frames 3
+python -m labs.p6_voting --unsure</div>
+      <p class="expect">Chỉ có 3 frame mỗi xe thì bỏ phiếu còn tác dụng bao nhiêu? <code>--unsure</code> cho thấy khi nào cộng conf tốt hơn đếm phiếu.</p>
+      <h3>✔ Test</h3>
+      <div class="cmd">python -m pytest tests/test_voting.py -q</div>
+      <figure><img src="../phases/phase_6_class_voting/ket_qua/p6_voting.png" alt=""><figcaption>Độ đúng loại xe khi bật và tắt bỏ phiếu (p6_voting.png)</figcaption></figure>
+      <figure><img src="../phases/phase_6_class_voting/ket_qua/p6_voting_correlated.png" alt=""><figcaption>Khi lỗi kéo dài nhiều frame (p6_voting_correlated.png)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 7 ============ -->
+<section id="p7">
+  <h2><span class="num">7</span> Ghép thành một chương trình</h2>
+  <div class="badges"><span class="badge yolo">Cần YOLO (bước cuối)</span><span class="badge">SV1: visualizer · SV2: phần còn lại</span><span class="badge">Sản phẩm: main.py, pipeline, visualizer, exporter</span></div>
+  <div class="grid">
+    <div class="card explain">
+      <div class="problem"><b>Vấn đề:</b> các phần đã viết và kiểm thử riêng lẻ. Giờ phải nối chúng thành <b>một lệnh chạy</b>: đưa vào video và config, nhận về video có vẽ, hai file CSV, biểu đồ và thông tin lần chạy.</div>
+
+      <h3>1. Các file và vai trò</h3>
+      <table>
+        <tr><th>File</th><th>Việc</th></tr>
+        <tr><td><code>main.py</code></td><td>Đọc tham số dòng lệnh, đọc config, kiểm tra video có tồn tại, tạo <code>DetectorTracker</code>, gọi <code>run</code>, in tóm tắt</td></tr>
+        <tr><td><code>src/pipeline.py</code></td><td>Vòng lặp chính qua từng frame, đo thời gian, ghi mọi kết quả</td></tr>
+        <tr><td><code>src/visualizer.py</code></td><td>Vẽ box, ID, loại, vạch, mũi tên, bảng số đếm lên frame</td></tr>
+        <tr><td><code>src/exporter.py</code></td><td>Ghi <code>events.csv</code>, <code>summary.csv</code>, <code>flow.png</code>, <code>run_info.json</code></td></tr>
+      </table>
+
+      <h3>2. Vòng lặp chính – <code>run()</code></h3>
+      <pre class="code">with VideoReader(config["video"]) as reader:
+    counter    = LineCounter(config["line"], reader.size, reader.fps, config["voting"])
+    visualizer = Visualizer(counter.a, counter.b, ...)
+    writer     = open_writer(out_dir / "annotated.mp4", reader.fps, reader.size)
+    while True:
+        frame = reader.read()                          <span class="c"># 1. đọc</span>
+        if frame is None: break
+        tracks = tracker.update(frame)                 <span class="c"># 2. YOLO + ByteTrack (phase 2, 4)</span>
+        new_events = counter.update(index, tracks)     <span class="c"># 3. đếm + chốt loại (phase 5, 6)</span>
+        visualizer.draw(frame, tracks, counter.events, new_events)  <span class="c"># 4. vẽ</span>
+        writer.write(frame)                            <span class="c"># 5. ghi video</span>
+<span class="c"># hết video: ghi events.csv, summary.csv, flow.png, run_info.json</span></pre>
+      <p>Mỗi khâu được bấm giờ riêng bằng <code>time.perf_counter()</code>, nên biết được khâu nào chậm nhất.</p>
+
+      <h3>3. Ý tưởng thiết kế: tracker được truyền từ ngoài vào</h3>
+      <p><code>run(config, tracker, out_dir)</code> <b>không tự tạo YOLO</b>. Nó chỉ cần một đối tượng có hàm <code>update(frame)</code> trả về danh sách <code>Track</code>. Nhờ vậy khi kiểm thử, ta truyền vào một <b>tracker giả</b>:</p>
+      <pre class="code">class FakeTracker:
+    """Trả về xe thật của cảnh mô phỏng thay vì chạy YOLO trên frame."""
+    def __init__(self, scene):
+        self._frames = iter(scene.frames)
+    def update(self, frame):
+        return next(self._frames)</pre>
+      <p>Lab <code>p7_pipeline</code> chạy cả luồng trên cảnh <code>simple</code> với tracker giả này. Kết quả <b>khớp đáp án</b>: motorcycle in 2, car in 1, bus in 1, truck out 1, car out 1. Nếu không khớp thì biết ngay lỗi nằm ở phần ghép (đếm, vẽ, xuất), vì tracker giả không thể sai. Khi chạy thật, <code>main.py</code> chỉ cần thay bằng <code>DetectorTracker(config)</code>.</p>
+      <p>Cách này gọi là <b>dependency injection</b>: phần phụ thuộc (tracker) được đưa từ ngoài vào thay vì tạo cứng bên trong.</p>
+
+      <h3>4. Vẽ – <code>src/visualizer.py</code></h3>
+      <ul>
+        <li>Mỗi xe: box màu theo loại, nhãn <code>ID loại conf</code>, và một chấm tròn ở <b>điểm giữa cạnh đáy</b>, đúng điểm dùng để đếm. Nhìn chấm này đi qua vạch là biết lúc nào xe được đếm.</li>
+        <li>Vạch màu đỏ, kèm mũi tên chỉ chiều <code>in</code>. Khi có xe vừa được đếm, vạch <b>nháy xanh lá 0.4 giây</b>, để soát bằng mắt dễ dàng.</li>
+        <li>Góc trên trái có bảng số đếm theo loại và chiều, cập nhật theo từng frame.</li>
+        <li>Cỡ chữ và độ dày nét tự tăng theo độ phân giải video (<code>scale = cao / 720</code>).</li>
+      </ul>
+
+      <h3>5. Xuất dữ liệu – <code>src/exporter.py</code></h3>
+      <p><b><code>events.csv</code></b>: mỗi dòng một lượt qua vạch, cột <code>event_id, track_id, frame, time_s, class, direction, confidence</code>. <code>time_s</code> ghi 3 chữ số thập phân. Nếu chỉ ghi 2 chữ số, giây 29.997 bị làm tròn thành 30.00 và trông như thuộc khoảng 30–60 giây.</p>
+      <p><b><code>summary.csv</code></b>: số lượt theo <b>khoảng thời gian × loại xe × chiều</b>. Một lượt ở giây t thuộc khoảng số <code>floor(t / 30)</code>:</p>
+      <table>
+        <tr><th>time_s</th><th>t / 30</th><th>Khoảng</th></tr>
+        <tr><td>29.997</td><td>0.9999</td><td>0: từ 0 đến trước 30</td></tr>
+        <tr><td>30.000</td><td>1.0</td><td>1: từ 30 đến trước 60</td></tr>
+      </table>
+      <p>File ghi <b>cả các dòng có count = 0</b>. Video 95 giây, khoảng 30 giây cho ra 4 khoảng (0–30, 30–60, 60–90, 90–95) × 4 loại × 2 chiều = 32 dòng. Nếu bỏ dòng 0, biểu đồ sẽ bị hụt khoảng và người đọc không phân biệt được "không có xe" với "quên ghi".</p>
+      <p><b><code>flow.png</code></b>: biểu đồ cột số lượt theo từng khoảng, tách 2 chiều in và out.</p>
+      <p><b><code>run_info.json</code></b>: độ phân giải, FPS và số frame của video, số đếm, tốc độ xử lý, CPU và GPU, phiên bản thư viện, và <b>toàn bộ config</b>. Có file này thì sau này biết chính xác kết quả nào được chạy với tham số nào, trên máy nào.</p>
+
+      <h3>6. Đo tốc độ xử lý (FPS)</h3>
+      <pre class="formula">FPS xử lý = số frame / tổng thời gian (đọc + track + đếm + vẽ + ghi)</pre>
+      <ul>
+        <li>Bỏ <b>10 frame đầu</b>, vì lúc đó mô hình còn đang khởi động (nạp lên GPU, cấp phát bộ nhớ), chậm bất thường.</li>
+        <li>Ghi riêng số mili giây mỗi frame của từng khâu. Với tracker giả, lab đo được: đọc 2.26 ms, track 0 ms, đếm 0.02 ms, vẽ 0.46 ms, ghi 3.27 ms. Khi chạy YOLO thật, khâu <code>track</code> chiếm phần lớn thời gian.</li>
+        <li>Bộ đếm và bỏ phiếu chỉ tốn khoảng 0.02 ms mỗi frame, gần như không đáng kể.</li>
+      </ul>
+      <div class="key"><b>FPS xử lý thấp không làm đếm sai.</b> Chương trình đọc từ file và xử lý <b>đủ mọi frame</b>, chỉ là chạy lâu hơn thời lượng video. Video 30 FPS mà xử lý 12 FPS thì 1 phút video mất 2.5 phút chạy, nhưng kết quả y hệt. Chỉ khi chạy trực tiếp từ camera và phải bỏ frame để theo kịp thì mới ảnh hưởng.</div>
+
+      <h3>7. Xử lý lỗi và dừng giữa chừng</h3>
+      <ul>
+        <li><b>Config sai, không thấy video</b>: <code>main.py</code> báo một dòng <code>Lỗi: …</code> rồi thoát. Kiểm tra xong mới nạp YOLO, để lỗi hiện ra ngay.</li>
+        <li><b>File kết quả cũ đang mở trong Excel</b>: <code>check_writable</code> báo ngay từ đầu, thay vì chạy xong cả video rồi mới không ghi được.</li>
+        <li><b>Bấm Ctrl+C giữa chừng</b>: video vẫn được đóng đúng cách nên mở được, CSV được ghi cho phần đã xử lý, và <code>run_info.json</code> đánh dấu <code>"interrupted": true</code>.</li>
+        <li><b>Video hỏng giữa chừng</b>: ghi kết quả phần đọc được, đánh dấu <code>"damaged": true</code>, và in cảnh báo.</li>
+      </ul>
+
+      <div class="remember"><b>Ghi nhớ cho vấn đáp</b>
+        <ul>
+          <li>Luồng: đọc → <code>tracker.update</code> → <code>counter.update</code> → vẽ → ghi. Hết video thì xuất CSV, PNG, JSON.</li>
+          <li>Tracker truyền từ ngoài vào, nên kiểm thử được cả luồng bằng tracker giả mà không cần YOLO.</li>
+          <li><code>summary.csv</code> có cả dòng 0. Khoảng tính từ <code>start_s</code> đến trước <code>end_s</code>.</li>
+          <li>FPS đo bỏ 10 frame đầu. FPS thấp chỉ làm chạy lâu hơn, không làm đếm sai.</li>
+        </ul>
+      </div>
+      <details><summary>Tự kiểm tra</summary>
+        <ol class="qa">
+          <li>Vì sao <code>pipeline.py</code> không tự tạo YOLO bên trong? <span class="a">Để thay bằng tracker giả khi kiểm thử. Nếu sai thì biết ngay lỗi ở phần ghép hay ở YOLO.</span></li>
+          <li>FPS xử lý 12 trên video 30 FPS có làm đếm sai không? <span class="a">Không. Chương trình xử lý đủ mọi frame, chỉ chạy lâu hơn. Chỉ khi chạy trực tiếp từ camera và phải bỏ frame thì mới ảnh hưởng.</span></li>
+          <li>Vì sao FPS trên Colab và trên máy cá nhân không so trực tiếp được? <span class="a">Vì khác phần cứng. So sánh các phiên bản phải chạy trên cùng một loại GPU và ghi rõ cấu hình.</span></li>
+          <li>Video dài 70 giây, khoảng 30 giây. <code>summary.csv</code> có bao nhiêu dòng? <span class="a">3 khoảng (0–30, 30–60, 60–70) × 4 loại × 2 chiều = 24 dòng.</span></li>
+        </ol>
+      </details>
+      <label class="donebox"><input type="checkbox" data-done="7"> Tôi đã hiểu và chạy xong phase 7</label>
+    </div>
+    <div class="card run">
+      <h3>▶ Chạy thử (không cần YOLO)</h3>
+      <div class="cmd">python -m labs.p7_pipeline</div>
+      <p class="expect">Cả luồng trên cảnh <code>simple</code> với tracker giả. Kết quả nằm ở <code>outputs\labs\p7_simple\</code> và phải <b>khớp đáp án</b> của cảnh.</p>
+      <div class="cmd">python -m labs.p7_pipeline --scene stop_on_line</div>
+      <h3>▶ Chạy thật với YOLO</h3>
+      <div class="cmd">python main.py --config config/clip_thu.yaml --max-seconds 10</div>
+      <p class="expect">Chạy thử 10 giây đầu. Bỏ <code>--max-seconds</code> để chạy cả video. Kết quả nằm ở <code>outputs\clip_thu\</code>:</p>
+      <table>
+        <tr><td><code>annotated.mp4</code></td><td>Video có box, ID, vạch, bảng số đếm</td></tr>
+        <tr><td><code>events.csv</code></td><td>Mỗi dòng một lượt qua vạch</td></tr>
+        <tr><td><code>summary.csv</code></td><td>Số lượt theo khoảng thời gian, loại, chiều</td></tr>
+        <tr><td><code>flow.png</code></td><td>Biểu đồ lưu lượng</td></tr>
+        <tr><td><code>run_info.json</code></td><td>Phần cứng, config, FPS</td></tr>
+      </table>
+      <h3>💥 Thử phá</h3>
+      <p class="expect">Sửa dòng <code>video</code> trong config thành một đường dẫn sai, chạy lại và xem thông báo lỗi có dễ hiểu không. Thử xong nhớ sửa lại. Thử bấm <b>Ctrl+C</b> giữa chừng: video đã ghi có mở được không?</p>
+      <h3>✔ Test</h3>
+      <div class="cmd">python -m pytest tests/test_exporter.py tests/test_pipeline.py -q</div>
+      <figure><img src="../phases/phase_7_pipeline/ket_qua/flow.png" alt=""><figcaption>Biểu đồ lưu lượng theo thời gian, tách 2 chiều (flow.png)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 8 ============ -->
+<section id="p8">
+  <h2><span class="num">8</span> Đánh giá</h2>
+  <div class="badges"><span class="badge noyolo">Không cần YOLO (trừ bước cuối)</span><span class="badge">SV1: 8.1, 8.4 · SV2: 8.2, 8.3</span><span class="badge">Sản phẩm: evaluation/, label_counts.py</span></div>
+  <div class="grid">
+    <div class="card explain">
+      <div class="problem"><b>Vấn đề:</b> hệ thống đã chạy ra số. Nhưng số đó <b>đúng đến đâu</b>, và con số nào chứng minh được điều đó trong báo cáo? Muốn biết phải có <b>đáp án</b> (người đếm tay) và một cách <b>so</b> kết quả máy với đáp án.</div>
+
+      <h3>1. Đáp án: đếm tay – <code>tools/label_counts.py</code></h3>
+      <p>Công cụ phát video có vẽ sẵn vạch. Mỗi khi điểm giữa cạnh đáy của một xe chạm vạch, người đếm bấm phím:</p>
+      <table>
+        <tr><th>Phím</th><th>Ý nghĩa</th></tr>
+        <tr><td><b>1 2 3 4</b></td><td>xe máy, ô tô, xe buýt, xe tải đi chiều <code>in</code></td></tr>
+        <tr><td><b>Q W E R</b></td><td>cùng 4 loại, đi chiều <code>out</code></td></tr>
+        <tr><td><b>U</b></td><td>xóa lượt vừa ghi</td></tr>
+        <tr><td><b>Space</b> · <b>A D</b> · <b>Z X</b> · <b>- =</b></td><td>chạy/dừng · lùi/tiến 1 frame · lùi/tiến 1 giây · chậm lại/nhanh lên</td></tr>
+      </table>
+      <p>Kết quả lưu ở <code>data/gt/&lt;video&gt;_&lt;tên người&gt;.csv</code> với 4 cột <code>frame, time_s, class, direction</code>, đúng 4 cột mà <code>events.csv</code> của máy cũng có.</p>
+      <ul>
+        <li><b>Chốt vạch trước khi đếm.</b> Đổi vạch thì thời điểm xe qua vạch cũng đổi, phải đếm lại từ đầu.</li>
+        <li><b>Không xem kết quả máy trước</b>, để người đếm không bị ảnh hưởng.</li>
+        <li><b>Hai người đếm riêng</b>, chạy <code>--compare an binh</code> để liệt kê chỗ lệch, cùng xem lại đoạn đó, rồi lưu bản thống nhất <code>&lt;video&gt;_final.csv</code>. Một người đếm cũng có thể sai.</li>
+      </ul>
+
+      <h3>2. TP, FP, FN và các chỉ số</h3>
+      <table>
+        <tr><th>Ký hiệu</th><th>Tên</th><th>Nghĩa trong bài này</th></tr>
+        <tr><td><b>TP</b></td><td>True Positive</td><td>Máy đếm, và có xe thật ứng với lượt đó</td></tr>
+        <tr><td><b>FP</b></td><td>False Positive</td><td>Máy đếm nhưng không có xe thật: <b>đếm thừa</b></td></tr>
+        <tr><td><b>FN</b></td><td>False Negative</td><td>Có xe thật nhưng máy không đếm: <b>đếm sót</b></td></tr>
+      </table>
+      <pre class="formula">Precision  = TP / (TP + FP)       trong số lượt máy đếm, bao nhiêu phần là đúng
+Recall     = TP / (TP + FN)       trong số xe thật, máy bắt được bao nhiêu phần
+F1         = 2 × P × R / (P + R)  = 2·TP / (2·TP + FP + FN)
+Sai số đếm = |đếm máy − đếm tay| / đếm tay</pre>
+      <ul>
+        <li><b>Precision cao, Recall thấp</b>: máy cẩn thận, ít đếm bừa nhưng bỏ sót nhiều.</li>
+        <li><b>Precision thấp, Recall cao</b>: máy bắt gần hết nhưng đếm thừa nhiều.</li>
+        <li><b>F1</b> gộp hai chỉ số, chỉ cao khi cả hai cùng cao. Đây là chỉ số chính để chọn phiên bản ở phase 9.</li>
+      </ul>
+      <div class="key"><b>Vì sao sai số đếm chưa đủ?</b> Có 10 xe thật, máy sót 2 và đếm thừa 2. Tổng máy đếm vẫn là 10, nên sai số = <b>0%</b>, trông hoàn hảo. Nhưng TP = 8, FP = 2, FN = 2, nên Precision = Recall = <b>0.8</b>: máy sai 4 lượt. Lỗi đếm thừa và đếm sót <b>bù trừ nhau</b> trong tổng số, nên chỉ nhìn tổng là không thấy.</div>
+
+      <h3>3. Ghép lượt máy với lượt tay – <code>evaluation/eval_counting.py</code></h3>
+      <p>Muốn tính TP thì phải biết lượt máy nào ứng với lượt tay nào. Luật ghép:</p>
+      <ul>
+        <li>Ghép <b>1–1</b>: mỗi lượt chỉ ghép với nhiều nhất một lượt bên kia.</li>
+        <li><b>Cùng chiều</b>, và lệch thời gian <b>không quá 1 giây</b>.</li>
+        <li>Ưu tiên ghép được <b>nhiều cặp nhất</b>, sau đó mới đến tổng độ lệch thời gian nhỏ nhất.</li>
+        <li><b>Loại xe không phải điều kiện ghép.</b> Xe thật là ô tô mà máy ghi xe tải thì vẫn là một lượt đếm đúng (TP), chỉ là sai loại, và được chấm riêng ở mục 4.</li>
+      </ul>
+      <figure class="diagram">
+        <svg viewBox="0 0 540 150" role="img" aria-label="Ghép lượt máy và lượt tay theo thời gian">
+          <line x1="40" y1="45" x2="510" y2="45" stroke="#9aa3b2"/>
+          <line x1="40" y1="105" x2="510" y2="105" stroke="#9aa3b2"/>
+          <text x="4" y="49" font-size="12" font-weight="600">Tay</text>
+          <text x="4" y="109" font-size="12" font-weight="600">Máy</text>
+          <line x1="132" y1="45" x2="136" y2="105" stroke="#15803d" stroke-width="2"/>
+          <line x1="224" y1="45" x2="241" y2="105" stroke="#15803d" stroke-width="2"/>
+          <line x1="408" y1="45" x2="410" y2="105" stroke="#15803d" stroke-width="2"/>
+          <circle cx="132" cy="45" r="6" fill="#15803d"/><text x="122" y="30" font-size="12">5.0</text>
+          <circle cx="224" cy="45" r="6" fill="#15803d"/><text x="212" y="30" font-size="12">10.0</text>
+          <circle cx="316" cy="45" r="6" fill="#fff" stroke="#c2410c" stroke-width="2"/><text x="304" y="30" font-size="12">15.0</text>
+          <circle cx="408" cy="45" r="6" fill="#15803d"/><text x="396" y="30" font-size="12">20.0</text>
+          <circle cx="136" cy="105" r="6" fill="#15803d"/><text x="126" y="128" font-size="12">5.2</text>
+          <circle cx="241" cy="105" r="6" fill="#15803d"/><text x="229" y="128" font-size="12">10.9</text>
+          <circle cx="353" cy="105" r="6" fill="#fff" stroke="#c2410c" stroke-width="2"/><text x="341" y="128" font-size="12">17.0</text>
+          <circle cx="410" cy="105" r="6" fill="#15803d"/><text x="400" y="128" font-size="12">20.1</text>
+          <text x="262" y="80" font-size="11" fill="#c2410c">lệch 2 s &gt; 1 s: không ghép</text>
+          <text x="40" y="146" font-size="11" fill="#5d6779">Xanh: 3 cặp ghép được (TP). Cam: 1 lượt tay thừa ra (FN), 1 lượt máy thừa ra (FP).</text>
+        </svg>
+      </figure>
+      <p>Kết quả: TP = 3, FP = 1, FN = 1. Precision = Recall = 3 / 4 = <b>0.75</b>, trong khi sai số đếm = |4 − 4| / 4 = 0%.</p>
+      <p>Trong code, việc ghép dùng lại <b>Hungarian</b> từ phase 3. Mỗi cặp hợp lệ được một "điểm thưởng" lớn trừ đi độ lệch thời gian. Điểm thưởng được chọn đủ lớn để thêm được một cặp luôn có lợi hơn mọi cách giảm độ lệch, nhờ đó thứ tự ưu tiên "nhiều cặp trước, ít lệch sau" được đảm bảo.</p>
+      <p><b>Ngưỡng 1 giây từ đâu ra?</b></p>
+      <ul>
+        <li><b>Quá chặt</b> (0.2 giây): người bấm phím chậm vài phần mười giây, máy cũng ghi lượt trễ 1–2 frame vì vùng đệm. Lượt đúng không ghép được, nên vừa thành FP vừa thành FN.</li>
+        <li><b>Quá rộng</b> (5 giây): một lượt đếm thừa có thể được ghép nhầm với một lượt đếm sót ở gần đó, nên hai lỗi biến mất khỏi chỉ số.</li>
+      </ul>
+
+      <h3>4. Độ đúng loại xe và ma trận nhầm lẫn</h3>
+      <p>Chỉ tính trên các cặp <b>đã ghép</b> (TP): bao nhiêu phần trăm cặp có loại máy ghi trùng loại người đếm. Thêm <b>ma trận nhầm lẫn 4 × 4</b>: hàng là loại thật, cột là loại máy ghi. Số trên đường chéo là đúng, số ngoài đường chéo cho biết loại nào hay bị nhầm thành loại nào (ví dụ hàng <code>bus</code>, cột <code>truck</code>).</p>
+      <p>Kết quả lab <code>--drop 2 --add 2 --flip 1</code> trên cảnh <code>simple</code> (6 lượt thật):</p>
+      <table>
+        <tr><th>Chỉ số</th><th>Giá trị</th><th>Cách đọc</th></tr>
+        <tr><td>Đếm máy / tay</td><td>6 / 6</td><td>Bỏ 2 thêm 2 nên tổng không đổi</td></tr>
+        <tr><td>Sai số đếm</td><td><b>0.0%</b></td><td>Không phát hiện ra lỗi nào</td></tr>
+        <tr><td>TP, FP, FN</td><td>4, 2, 2</td><td>Đúng như đã cố ý phá</td></tr>
+        <tr><td>Precision, Recall, F1</td><td><b>66.7%</b></td><td>Phát hiện ra 4 lượt sai</td></tr>
+        <tr><td>Độ đúng loại xe</td><td>75.0%</td><td>3 / 4 cặp ghép đúng loại, vì 1 lượt bị đổi loại</td></tr>
+      </table>
+
+      <h3>5. Đánh giá riêng phần phát hiện – <code>evaluation/eval_detection.py</code></h3>
+      <p>Phần trên chấm <b>cả hệ thống</b>. Muốn biết lỗi đến từ YOLO hay từ phần sau, cần chấm riêng YOLO:</p>
+      <ol>
+        <li>Lấy đều khoảng 50 frame mỗi video (<code>tools/extract_frames.py</code>).</li>
+        <li>Vẽ box tay bằng CVAT, xuất định dạng YOLO: mỗi dòng <code>loại cx cy w h</code>, tọa độ theo tỷ lệ 0–1.</li>
+        <li>Ghép box máy với box tay: đi từ box conf cao xuống thấp, phải <b>đúng loại</b> và <b>IoU ≥ 0.5</b> (dùng lại hàm IoU của phase 1), mỗi box tay chỉ ghép một lần.</li>
+        <li>Chỉ tính box có conf ≥ <code>track_high_thresh</code>. Box thấp hơn chỉ dùng để nối track, không phải "kết quả phát hiện".</li>
+      </ol>
+      <p>Hai người phải thống nhất quy ước trước khi gán, ví dụ xe nhỏ hơn bao nhiêu pixel hoặc bị che quá nửa thì không gán.</p>
+
+      <h3>6. Quy tắc vàng: không chỉnh tham số trên video kiểm thử</h3>
+      <table>
+        <tr><th>Video</th><th>Vai trò</th></tr>
+        <tr><td><code>video_01</code></td><td>Dùng để <b>chỉnh</b>: chọn ngưỡng, vạch, phiên bản (phase 9)</td></tr>
+        <tr><td><code>video_02</code> (tự quay), <code>video_03</code> (trên mạng)</td><td>Chỉ để <b>chấm điểm</b> sau khi đã chốt mọi thứ</td></tr>
+      </table>
+      <p>Chỉnh ngưỡng cho đến khi số đẹp trên chính video dùng để chấm thì số đó chỉ nói hệ thống hợp với video đó, không nói được nó sẽ chạy thế nào trên video mới. Giống như học thuộc đề thi rồi tự chấm.</p>
+
+      <div class="remember"><b>Ghi nhớ cho vấn đáp</b>
+        <ul>
+          <li>TP = đếm đúng, FP = đếm thừa, FN = đếm sót. Precision, Recall, F1 tính từ ba số này.</li>
+          <li>Sai số đếm có thể bằng 0% trong khi máy sai nhiều lượt, vì thừa và sót bù trừ nhau.</li>
+          <li>Ghép lượt: 1–1, cùng chiều, lệch ≤ 1 giây, dùng Hungarian. Loại xe chấm riêng.</li>
+          <li>Chỉnh trên <code>video_01</code>, chấm trên <code>video_02</code> và <code>video_03</code>.</li>
+        </ul>
+      </div>
+      <details><summary>Tự kiểm tra</summary>
+        <ol class="qa">
+          <li>Precision cao, Recall thấp nghĩa là gì? <span class="a">Máy ít đếm bừa nhưng bỏ sót nhiều xe.</span></li>
+          <li>Vì sao không được chỉnh ngưỡng trên <code>video_02</code> và <code>video_03</code>? <span class="a">Vì khi đó số liệu chỉ cho thấy hệ thống hợp với chính video đã chỉnh, không cho biết nó chạy ra sao trên video mới.</span></li>
+          <li>Video có 2 xe buýt, máy đếm được 1. Nói "sai số 50% với xe buýt" có ổn không? <span class="a">Đúng về phép tính nhưng mẫu quá ít để kết luận. Luôn ghi kèm số lượng, ví dụ 1/2 xe.</span></li>
+          <li>Đếm tay 40, máy 38, TP 35. Tính P, R, F1. <span class="a">FP = 3, FN = 5. P = 35/38 = 92.1%, R = 35/40 = 87.5%, F1 = 70/78 = 89.7%.</span></li>
+        </ol>
+      </details>
+      <label class="donebox"><input type="checkbox" data-done="8"> Tôi đã hiểu và chạy xong phase 8</label>
+    </div>
+    <div class="card run">
+      <h3>▶ Chạy thử trên dữ liệu biết trước lỗi</h3>
+      <p class="expect">Lab lấy đáp án của cảnh <code>simple</code>, cố ý xóa, thêm và đổi loại một số lượt, rồi tính chỉ số. Biết đã phá bao nhiêu nên tính tay đối chiếu được.</p>
+      <div class="cmd">python -m labs.p8_metrics --drop 2 --add 2 --flip 1</div>
+      <p class="expect">Sót 2, thừa 2, sai loại 1. Tự tính TP, FP, FN trước khi chạy.</p>
+      <h3>💥 Thử phá</h3>
+      <div class="cmd">python -m labs.p8_metrics --drop 3 --add 3</div>
+      <p class="expect">Chỉ số nào <b>không phát hiện</b> ra lỗi? (Gợi ý: sai số đếm.)</p>
+      <div class="cmd">python -m labs.p8_metrics --shift 0.5 --tolerance 0.2</div>
+      <p class="expect">Ngưỡng ghép quá chặt: lượt đúng cũng không ghép được.</p>
+      <div class="cmd">python -m labs.p8_metrics --drop 2 --add 2 --tolerance 5</div>
+      <p class="expect">Ngưỡng ghép quá rộng: lượt thừa bị ghép nhầm vào lượt sót.</p>
+      <h3>▶ Khi đã có video thật và file đếm tay</h3>
+      <div class="cmd"><span class="c"># Đếm tay, mỗi người một bản</span>
+python tools/label_counts.py --config config/video_02.yaml --name an
+<span class="c"># Chấm điểm</span>
+python evaluation/eval_counting.py --pred outputs/video_02/events.csv --gt data/gt/video_02_final.csv</div>
+      <h3>✔ Test</h3>
+      <div class="cmd">python -m pytest tests/test_eval.py -q</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 9 ============ -->
+<section id="p9">
+  <h2><span class="num">9</span> Thử nghiệm và phân tích lỗi</h2>
+  <div class="badges"><span class="badge yolo">Cần YOLO</span><span class="badge">Cả hai người</span><span class="badge">Sản phẩm: bảng trước–sau, 5 lỗi có ảnh</span></div>
+  <div class="grid">
+    <div class="card explain">
+      <div class="problem"><b>Vấn đề:</b> có nhiều cách có thể làm hệ thống tốt hơn: mô hình lớn hơn, ảnh lớn hơn, bỏ phiếu loại xe. Cách nào <b>thật sự</b> có tác dụng, cái giá là bao nhiêu, và những lỗi còn lại đến từ <b>đâu</b>?</div>
+
+      <h3>1. Thí nghiệm loại trừ (ablation): mỗi lần chỉ đổi một thứ</h3>
+      <p>Nếu đổi cả mô hình lẫn kích thước ảnh cùng lúc rồi thấy tốt hơn, sẽ không biết là nhờ cái nào. Vì vậy 4 phiên bản được xếp thành chuỗi, mỗi bản chỉ khác bản trước <b>đúng một thứ</b>:</p>
+      <table>
+        <tr><th>Bản</th><th>Mô hình</th><th>Ảnh</th><th>Bỏ phiếu</th><th>So với bản trước để biết</th></tr>
+        <tr><td>Baseline</td><td>YOLO11n</td><td>640</td><td>Tắt</td><td>Mốc so sánh</td></tr>
+        <tr><td>A</td><td><b>YOLO11s</b></td><td>640</td><td>Tắt</td><td>Tác dụng của mô hình lớn hơn</td></tr>
+        <tr><td>B</td><td>YOLO11s</td><td><b>960</b></td><td>Tắt</td><td>Tác dụng của ảnh lớn hơn</td></tr>
+        <tr><td>C</td><td>YOLO11s</td><td>960</td><td><b>Bật</b></td><td>Tác dụng của bỏ phiếu</td></tr>
+      </table>
+      <p>Mọi tham số khác giữ nguyên ở cả 4 bản, kể cả vạch, tracker và <code>agnostic_nms</code>. Cả 4 bản phải chạy trên <b>cùng một loại máy</b> thì so FPS mới có nghĩa.</p>
+
+      <h3>2. Config thử nghiệm chỉ ghi phần khác biệt</h3>
+      <p>Mỗi file trong <code>config/experiments/</code> chỉ có vài dòng, ví dụ <code>b.yaml</code>:</p>
+      <pre class="code">model:
+  weights: yolo11s.pt
+  imgsz: 960
+voting: false</pre>
+      <p><code>load_config("config/video_01.yaml", "config/experiments/b.yaml")</code> lấy config của video làm nền rồi ghi đè các khóa này (<code>merge_config</code>). Nếu file thử nghiệm có một khóa <b>không có</b> trong config gốc (thường là gõ sai, ví dụ <code>imgsize</code>), chương trình báo lỗi ngay. Nếu chỉ lặng lẽ bỏ qua thì bản B sẽ giống hệt bản A mà không ai biết.</p>
+
+      <h3>3. Quy tắc chọn phải đặt trước khi xem kết quả</h3>
+      <pre class="code">def choose_best(rows):
+    """F1 cao nhất, rồi độ đúng loại xe, rồi FPS."""
+    return max(rows, key=lambda r: (r["f1"], r["class_accuracy"], r["fps"]))</pre>
+      <p>Nếu xem kết quả trước rồi mới chọn tiêu chí, rất dễ vô tình chọn đúng chỉ số làm bản mình thích trông đẹp nhất. Đặt quy tắc trước thì kết luận khách quan, và nếu Baseline thắng thì báo cáo đúng như vậy.</p>
+      <p><b>Kiểm tra chéo B và C.</b> Bỏ phiếu chỉ đổi loại xe, không đổi lượt đếm (phase 6). Nên B và C phải có các lượt đếm giống hệt nhau (cùng ID, frame, chiều). <code>run_ablation.py</code> tự so và in cảnh báo nếu khác. Khác thì chắc chắn code có lỗi.</p>
+
+      <h3>4. Đọc kết quả chạy thử</h3>
+      <p>Kết quả trên clip cao tốc tải về (chỉ để thử, không dùng cho báo cáo):</p>
+      <table class="num">
+        <tr><th>Bản</th><th>Máy / tay</th><th>Precision</th><th>Recall</th><th>F1</th><th>Đúng loại</th><th>FPS</th></tr>
+        <tr><td>baseline</td><td>9 / 10</td><td>100%</td><td>90%</td><td>94.7%</td><td>100%</td><td><b>9.67</b></td></tr>
+        <tr><td>a</td><td>9 / 10</td><td>100%</td><td>90%</td><td>94.7%</td><td>100%</td><td>6.94</td></tr>
+        <tr><td>b</td><td>9 / 10</td><td>100%</td><td>90%</td><td>94.7%</td><td>100%</td><td>4.62</td></tr>
+        <tr><td>c</td><td>9 / 10</td><td>100%</td><td>90%</td><td>94.7%</td><td>100%</td><td>4.53</td></tr>
+      </table>
+      <ul>
+        <li>F1 và độ đúng loại bằng nhau, nên theo quy tắc chọn bản <b>nhanh nhất</b>: baseline.</li>
+        <li>Trên clip dễ này (đường cao tốc, xe to, rõ), mô hình lớn và ảnh lớn <b>không</b> giúp gì thêm mà làm tốc độ giảm hơn một nửa (9.67 xuống 4.53 FPS).</li>
+        <li>Cả 4 bản cùng sót đúng 1 xe. Lỗi này không do mô hình nhỏ, nên phải tìm nguyên nhân ở chỗ khác (ID, vạch…) bằng ảnh lỗi.</li>
+        <li>Clip chỉ có 10 lượt, quá ít để kết luận chung. Trên video đường phố Việt Nam nhiều xe máy nhỏ, kết quả có thể khác hẳn.</li>
+      </ul>
+      <div class="note"><b>FPS dao động.</b> Chạy lại cùng một bản hai lần, FPS sẽ chênh nhau một chút (máy đang làm việc khác, nhiệt độ GPU…). Chạy <code>--versions baseline baseline</code> để đo mức dao động này. Hai bản chênh nhau ít hơn mức dao động thì không được kết luận bản nào nhanh hơn.</div>
+
+      <h3>5. So trước – sau trên video kiểm thử</h3>
+      <p>Sau khi chọn được bản tốt nhất trên <code>video_01</code>, chạy <b>Baseline</b> và <b>bản được chọn</b> trên <code>video_02</code> và <code>video_03</code>, rồi lập bảng trước – sau. Đây cũng là bước 8.5. <b>Không quay lại chỉnh</b> tham số sau khi đã xem kết quả trên hai video này.</p>
+
+      <h3>6. Phân tích lỗi: truy ngược về phase gây ra</h3>
+      <p><code>evaluation/export_errors.py</code> lấy danh sách lượt đếm thừa (FP), đếm sót (FN) và sai loại từ bước ghép của phase 8. Với mỗi lỗi, công cụ cắt từ <code>annotated.mp4</code> (đã có box, ID, vạch) 3 ảnh: <b>trước 1 giây, đúng lúc, sau 1 giây</b>, kèm đoạn video 2 giây. File <code>errors.csv</code> có sẵn hai cột trống để điền nguyên nhân và cách khắc phục.</p>
+      <p>Xem ảnh rồi dò theo bảng sau:</p>
+      <table>
+        <tr><th>Dấu hiệu trong ảnh</th><th>Nguyên nhân</th><th>Phase</th></tr>
+        <tr><td>Xe không có box</td><td>YOLO bỏ sót: xe nhỏ, bị che, quá tối</td><td>2</td></tr>
+        <tr><td>Hai xe chung một box, hoặc một xe hai box</td><td>Ngưỡng NMS, <code>agnostic_nms</code></td><td>1</td></tr>
+        <tr><td>ID đổi gần vạch</td><td>Tracker mất dấu</td><td>3, 4</td></tr>
+        <tr><td>ID ổn định, xe qua vạch mà không đếm</td><td>Vạch quá ngắn, vùng đệm quá lớn, vạch gần mép</td><td>5</td></tr>
+        <tr><td>Đếm đúng nhưng sai loại</td><td>YOLO nhầm ở đa số frame, hoặc xe có quá ít frame</td><td>2, 6</td></tr>
+        <tr><td>Máy và tay cùng đếm nhưng không ghép được</td><td>Lệch giờ, đếm tay sai, FPS không đều</td><td>0, 8</td></tr>
+      </table>
+      <p>Chọn ít nhất 5 lỗi, nên thuộc nhiều nguyên nhân khác nhau. Mỗi lỗi ghi theo mẫu:</p>
+      <table>
+        <tr><th>Mục</th><th>Ví dụ cách ghi</th></tr>
+        <tr><td>Video, thời điểm</td><td><code>video_02</code>, 01:23 (frame 2490)</td></tr>
+        <tr><td>Loại lỗi</td><td>Đếm sót, xe máy chiều <code>in</code></td></tr>
+        <tr><td>Ảnh</td><td>3 ảnh trước, đúng lúc, sau</td></tr>
+        <tr><td>Nguyên nhân phỏng đoán</td><td>Xe máy đi sát sau ô tô, bị che đúng lúc qua vạch. ID đổi từ 41 sang 57 ngay trên vạch (phase 4, 5)</td></tr>
+        <tr><td>Cách khắc phục đề xuất</td><td>Dời vạch xuống chỗ xe ít che nhau hơn, hoặc tăng <code>track_buffer</code></td></tr>
+      </table>
+      <p>Đây chính là bảng 5.1 của mẫu báo cáo. Ví dụ trong bảng là cách ghi minh họa, không phải số liệu thật.</p>
+
+      <div class="remember"><b>Ghi nhớ cho vấn đáp</b>
+        <ul>
+          <li>Ablation: 4 bản, mỗi bản chỉ đổi đúng một thứ so với bản trước.</li>
+          <li>Quy tắc chọn đặt trước: F1, rồi độ đúng loại, rồi FPS.</li>
+          <li>B và C phải có cùng lượt đếm. Khác thì code sai.</li>
+          <li>Mỗi lỗi truy ngược về phase gây ra nó bằng ảnh trước, đúng lúc, sau.</li>
+        </ul>
+      </div>
+      <details><summary>Tự kiểm tra</summary>
+        <ol class="qa">
+          <li>Bản B đếm tốt hơn A nhưng FPS giảm một nửa. Chọn bản nào? <span class="a">Theo quy tắc đã đặt thì chọn B, vì bài xử lý file video và không bắt buộc realtime. Vẫn phải ghi rõ cái giá về FPS.</span></li>
+          <li>Vì sao phải đặt quy tắc chọn trước khi xem kết quả? <span class="a">Để không vô tình chọn chỉ số nào làm kết quả trông đẹp nhất.</span></li>
+          <li>Bản C tốt hơn trên <code>video_01</code> nhưng kém Baseline trên <code>video_03</code>. Báo cáo thế nào? <span class="a">Ghi đúng số liệu, xem ảnh lỗi để tìm lý do (góc quay, mật độ, ánh sáng), và kết luận cải tiến này không có tác dụng ở mọi cảnh. Không chỉnh lại để số đẹp hơn.</span></li>
+          <li>Ảnh lỗi cho thấy ID 12 đổi thành ID 30 ngay khi chạm vạch, rồi không được đếm. Lỗi thuộc phase nào? <span class="a">Tracker mất dấu (phase 3, 4) dẫn đến đếm sót ở bộ đếm (phase 5). Bộ đếm không sai, nó nhận ID sai.</span></li>
+        </ol>
+      </details>
+      <label class="donebox"><input type="checkbox" data-done="9"> Tôi đã hiểu và chạy xong phase 9</label>
+    </div>
+    <div class="card run">
+      <h3>▶ Chạy 4 phiên bản</h3>
+      <div class="cmd">python evaluation/run_ablation.py --config config/video_01.yaml</div>
+      <p class="expect">Cần có <code>data/video_01.mp4</code> và file đếm tay <code>data/gt/video_01_final.csv</code>. Hiện thư mục <code>data</code> chỉ có <code>clip_thu.mp4</code>, nên lệnh này <b>chưa chạy được</b>. Kết quả chạy thử trước đó trên clip tải về (không dùng cho báo cáo):</p>
+      <table>
+        <tr><th>Bản</th><th>F1</th><th>FPS</th></tr>
+        <tr><td>baseline</td><td>94.7%</td><td>9.67</td></tr>
+        <tr><td>a</td><td>94.7%</td><td>6.94</td></tr>
+        <tr><td>b</td><td>94.7%</td><td>4.62</td></tr>
+        <tr><td>c</td><td>94.7%</td><td>4.53</td></tr>
+      </table>
+      <p class="expect">F1 bằng nhau nên theo quy tắc chọn <b>baseline</b> vì nhanh nhất. Bảng đầy đủ nằm ở <code>phases\phase_9_experiments\ket_qua\results.md</code>.</p>
+      <h3>▶ Xuất ảnh các lượt đếm sai</h3>
+      <div class="cmd">python evaluation/export_errors.py --run outputs/video_01 --gt data/gt/video_01_final.csv</div>
+      <p class="expect">Mỗi lượt sai được lưu thành 3 ảnh: trước, đúng lúc và sau. Ảnh mẫu nằm trong <code>phases\phase_9_experiments\ket_qua\errors\</code>.</p>
+      <h3>💥 Thử phá</h3>
+      <p class="expect">Chạy lại Baseline lần hai. Số đếm có giống hệt không? FPS dao động bao nhiêu? Nếu hai bản chênh nhau ít hơn mức dao động này thì không nên kết luận bản nào nhanh hơn.</p>
+      <h3>✔ Test</h3>
+      <div class="cmd">python -m pytest tests/test_experiments.py -q</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+  // Nút "Chép" cho mỗi khối lệnh. Bỏ các dòng chú thích bắt đầu bằng #.
+  document.querySelectorAll('.cmd').forEach(function (box) {
+    var btn = document.createElement('button');
+    btn.textContent = 'Chép';
+    btn.addEventListener('click', function () {
+      var text = Array.from(box.childNodes).filter(function (n) { return n !== btn; })
+        .map(function (n) { return n.textContent; }).join('')
+        .split('\n').filter(function (l) { return !l.trim().startsWith('#'); }).join('\n').trim();
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = 'Đã chép'; btn.classList.add('ok');
+        setTimeout(function () { btn.textContent = 'Chép'; btn.classList.remove('ok'); }, 1500);
+      });
+    });
+    box.appendChild(btn);
+  });
+
+  // Ẩn ảnh minh họa nếu chưa có file kết quả.
+  document.querySelectorAll('figure img').forEach(function (img) {
+    img.addEventListener('error', function () { img.closest('figure').style.display = 'none'; });
+  });
+
+  // Đánh dấu phase đã xong, lưu trong trình duyệt.
+  var KEY = 't01_phase_done';
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  function refresh() {
+    document.querySelectorAll('nav a[data-p]').forEach(function (a) {
+      a.classList.toggle('done', !!done[a.dataset.p]);
+    });
+  }
+  document.querySelectorAll('input[data-done]').forEach(function (box) {
+    box.checked = !!done[box.dataset.done];
+    box.addEventListener('change', function () {
+      done[box.dataset.done] = box.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+      refresh();
+    });
+  });
+  refresh();
+</script>
+</body>
+</html>

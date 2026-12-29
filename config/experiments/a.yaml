@@ -1,0 +1,5 @@
+# A: mô hình lớn hơn Baseline. File này chỉ ghi phần khác với config của video.
+model:
+  weights: yolo11s.pt
+  imgsz: 640
+voting: false

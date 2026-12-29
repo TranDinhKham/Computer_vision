@@ -1,0 +1,26 @@
+video: data/video_01.mp4
+
+model:
+  weights: yolo11n.pt
+  imgsz: 640
+  conf: 0.1            # Không được lớn hơn tracker.track_low_thresh
+  iou: 0.5
+  agnostic_nms: true
+
+tracker:
+  type: bytetrack      # bytetrack hoặc botsort
+  track_high_thresh: 0.25
+  track_low_thresh: 0.1
+  new_track_thresh: 0.25
+  track_buffer: 30     # Đơn vị: frame
+  match_thresh: 0.8
+  fuse_score: true
+
+line:                  # Tọa độ theo tỷ lệ 0-1 của chiều rộng và chiều cao ảnh
+  a: [0.1, 0.6]
+  b: [0.9, 0.6]
+  buffer: 0.01         # Tỷ lệ theo chiều cao ảnh
+  positive_direction: in   # in hoặc out
+
+voting: true
+summary_interval_s: 30
