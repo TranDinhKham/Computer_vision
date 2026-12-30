@@ -1,0 +1,27 @@
+# Clip cao tốc ngắn để chạy thử, KHÔNG dùng cho số liệu báo cáo. Xem README mục "Chạy thử".
+video: data/clip_thu_2.mp4
+
+model:
+  weights: yolo11n.pt
+  imgsz: 640
+  conf: 0.1            # Không được lớn hơn tracker.track_low_thresh
+  iou: 0.5
+  agnostic_nms: true
+
+tracker:
+  type: bytetrack      # bytetrack hoặc botsort
+  track_high_thresh: 0.25
+  track_low_thresh: 0.1
+  new_track_thresh: 0.25
+  track_buffer: 30     # Đơn vị: frame
+  match_thresh: 0.8
+  fuse_score: true
+
+line:                  # Tọa độ theo tỷ lệ 0-1 của chiều rộng và chiều cao ảnh
+  a: [0.8273, 0.7472]
+  b: [0.2109, 0.7611]
+  buffer: 0.01         # Tỷ lệ theo chiều cao ảnh
+  positive_direction: in   # in hoặc out
+
+voting: true
+summary_interval_s: 30
